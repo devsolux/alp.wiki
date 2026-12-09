@@ -1,0 +1,1275 @@
+# Changelog
+
+All notable changes to ALP are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+---
+
+## [Unreleased]
+
+### Fixed
+
+- **Stable desktop releases reach the update channel.** tauri-action writes `latest.json`
+  while the release is a draft, with API asset addresses; the channel accepts only the
+  release's public download links, so desktop-v1.0.0 published but `desktop-latest` was never
+  created. After publishing, the workflow now points the manifest at the download links
+  (`frontend/src-tauri/scripts/point-updater-manifest.mjs`).
+- **Edge desktop builds no longer race to create `desktop-edge`.** The workflow creates the
+  release once before the platform builds; the Windows x64 build of v1.0.0 lost that race with
+  "Published releases must have a valid tag".
+
+## [1.0.0] - 2026-12-09
+
+First release of ALP, a local-first AI agent framework: the Python package `alp`, a Rust core
+exposed to Python as `alp_rust` (PyO3), a FastAPI server, a React web UI and a Tauri 2 desktop
+app. The Python package, the `alp-rust` wheel, every Rust crate and the desktop app are 1.0.0.
+
+### Added
+
+- **Runtimes:**
+  - Python 3.13 and 3.14 (`requires-python = ">=3.13,<3.15"`), managed with uv.
+  - Rust 1.100.1, edition 2024, pinned for every crate by one `rust-toolchain.toml` at the
+    repository root. The Cargo workspace uses resolver 3.
+  - Node.js 24 or newer with npm 11.21.3, for the web UI, the desktop build, the Claude Code
+    runner and the WhatsApp bridge.
+- **Token counts.** ALP counts input, output and total tokens and shows them shortened in the
+  interface language (`950`, `12.3K`, `4.6M`): in the System panel, the Dashboard,
+  `alp telemetry stats`, managed agents, evaluations, optimization, spec search and the hybrid
+  agents. ALP does not estimate prices.
+  - `GET /v1/usage` and the Usage Dashboard (`/dashboard`) report the session's local
+    inference from local telemetry: token counts, plus the estimated energy and FLOPs the same
+    tokens would take on GPT-6.2 Sol, Claude Fable 5.2 and Gemini 3.1 Pro.
+  - Managed agents budget in tokens with `config.max_total_tokens`, a whole number (`0` for
+    none; the API answers `422` to anything else). An agent over budget enters
+    `budget_exceeded`, and `AGENT_BUDGET_EXCEEDED` carries
+    `{agent_id, total_tokens, max_total_tokens}`.
+  - Evaluations report `total_tokens` per result and `total_tokens_per_query` in the summary,
+    and the optimizer can minimize `total_tokens`. Spec search caps the teacher's tokens with
+    `max_tokens_per_session` (default 1,000,000) and `max_total_tokens` (default 10,000,000).
+  - The hybrid agents report `cloud_prompt_tokens` and `cloud_completion_tokens`.
+    ToolOrchestra and SkillOrchestra route on a unitless cost tier (`local`, `cheap`,
+    `medium`, `premium`).
+- **App languages:** English, Turkish, German, French, Italian, Dutch, Russian and Arabic in
+  the web and desktop interface. ALP uses the first supported language in your device or browser
+  preferences and falls back to English. Choose a language during desktop setup or in Settings →
+  Appearance; ALP saves the choice locally and follows your device again when you select
+  Automatic. German and Turkish use informal singular address, and Arabic uses right-to-left
+  layout and navigation. Counts, numbers, download sizes and dates follow the chosen language,
+  and keyboard shortcuts work on layouts that type non-Latin letters, such as Russian and
+  Arabic. See [Using the app](https://github.com/devsolux/alp/wiki/User-Guide-App#language-appearance-and-accessibility).
+- **Dictation language:** the speech API uses the server's `[speech].language` setting when a
+  request names no language. An empty setting uses detection.
+- **App interface**, reviewed against Apple's Human Interface Guidelines and WCAG 2.2 AA. See
+  [Using the app](https://github.com/devsolux/alp/wiki/User-Guide-App) and the
+  [design system](https://github.com/devsolux/alp/wiki/Development-Design-System).
+  - **Look:** quiet system neutrals, with the icon's cyan kept for primary actions, selection
+    and live activity.
+  - **Sidebar:** main sections at the top; the current model shows where it runs, Local or
+    Cloud, as the server reports it; chats are grouped by date (Today, Yesterday, Previous 7
+    Days…); Settings and Get Started sit at the bottom.
+  - **Chat:** a toolbar with the chat's title; a composer with Deep Research, dictation and send
+    in one place, where you can keep typing while an answer streams; each answer's actions and
+    how it was made on one line; **Jump to Latest** after you scroll up.
+  - **Model picker:** tabs; each model shows where it runs; cloud models say that messages go
+    to their provider; downloaded models can be deleted from here, after a confirmation.
+  - **Settings** is grouped like macOS System Settings: Appearance, Connection, Models, Model
+    Defaults, API Keys, Memory, Voice, Keyboard Shortcuts, Data, Updates and About. Every field
+    has a label, and the theme picker works with the arrow keys. Updates and the inference
+    source appear only in the desktop app. Memory shows the values the server uses and where
+    to change them in `config.toml` ([Memory](https://github.com/devsolux/alp/wiki/User-Guide-Memory#settings-in-the-app)).
+  - **Settings → About:** a card with the app icon, the version, a short description and links
+    to the repository and the changelog. In the desktop app the links open in the system
+    browser.
+  - **Agents, Data Sources and first-run setup** use the same controls and colours as the rest
+    of the app. Tabs, menus and the New Agent dialog work from the keyboard.
+  - **Undo** after deleting a chat. Notifications appear at the top of the window, clear of
+    the message field.
+  - **Confirmations** before irreversible actions: deleting an agent; removing a messaging
+    channel's saved credentials; disconnecting a data source, which deletes what ALP indexed
+    from it (when Gmail is connected both with an app password and with Google OAuth,
+    disconnecting one keeps the mail, and the confirmation says so); deleting all
+    conversations, or importing conversations over existing ones; removing a cloud API key.
+  - **Keyboard shortcuts:** ⌘, opens Settings; ⇧⌘O starts a new chat (⌘N too in the desktop
+    app); ⌘. or Esc stops an answer. Shortcuts show ⌘ on macOS and Ctrl elsewhere.
+  - **Accessibility:** a visible focus ring on every control; labels on icon-only buttons;
+    screen readers hear when an answer starts and ends, and hear errors and progress; a hidden
+    sidebar leaves the tab order; status is never shown by colour alone; the energy chart has a
+    caption and a text summary; the app follows Reduce Motion, Increase Contrast and
+    forced-colours modes.
+- **App icon:** a cyan "A" with an agent node on a dark tile, used for the desktop bundles
+  (macOS, Windows, Linux), the PWA icons (with a maskable icon for Android home screens), the
+  favicon and Apple touch icon, the docs site, Settings → About and the first-run setup screen.
+  On macOS the menu bar shows a template glyph that follows light and dark mode.
+- **Desktop first-run setup** offers three sources, each with its own step. See
+  [Using the app](https://github.com/devsolux/alp/wiki/User-Guide-App#first-run-setup-in-the-desktop-app).
+  - **Local Ollama:** the app looks for Ollama before anything starts, including the
+    `Ollama.app` bundle on macOS. When Ollama is missing, the card and the consent step say so
+    and link to [ollama.com/download](https://ollama.com/download), and **Check Again** looks
+    once more after you install it. You choose the model: the one recommended for this
+    computer's memory, a chat model Ollama has already downloaded, another Qwen model with its
+    download size, or any name from ollama.com. Setup preselects a downloaded model when there
+    is one, so nothing new downloads unless you pick it.
+  - **OpenAI-compatible server:** LM Studio, vLLM, SGLang, llama.cpp or MLX. Each type shows
+    what it is, the command that starts it and a link to get it, and fills in its usual
+    address. With the model left blank, **Find Models** lists the server's models. **Check and
+    Connect** asks the server for `/v1/models` and saves nothing until it answers; it reports a
+    server that is down, a rejected API key, an address that isn't an OpenAI-compatible server,
+    and a model the server doesn't list. The vLLM default is port 8001, because ALP uses 8000.
+  - **Cloud provider:** Anthropic, OpenAI, Google Gemini, OpenRouter, DeepSeek, MiniMax and
+    Atlas Cloud, each with a link to its API key page. **Verify Key** checks the key with the
+    provider and loads its current chat models, ALP's suggestions first; a saved key can be
+    kept. You pick a model or type any ID, and **Continue** saves the key to the keychain. ALP
+    then starts with `--engine cloud` and no Ollama.
+- **Settings → Models → Inference source** switches the desktop app between local and cloud
+  providers and models.
+- **Model lists:** wherever you choose a model, ALP asks the source for its models and falls
+  back to its built-in list, and **Other model…** (or a model ID field) takes any ID. See
+  [Using the app](https://github.com/devsolux/alp/wiki/User-Guide-App) and [Privacy](https://github.com/devsolux/alp/wiki/Telemetry) for when each list
+  is fetched.
+  - Desktop setup and Settings list Ollama's downloaded chat models, an OpenAI-compatible
+    server's `/v1/models` (**Find Models**, **Load Models**) and a cloud provider's model list,
+    fetched with the key once it checks out. Lists leave out embedding, image, audio, speech
+    and moderation models, keep at most 1,000 entries and read at most 4 MiB. The key goes only
+    to the provider's fixed HTTPS host, with no redirects; OpenRouter's list is public and gets
+    no key.
+  - `GET /v1/cloud/models` returns each cloud provider's models: `live` from the provider when
+    the server has its key, `builtin` otherwise. Answers are cached for 10 minutes per key;
+    `?refresh=true` asks again after 30 seconds. The model picker's Cloud tab uses it for all
+    seven providers, shows the first eight models with a search for the rest, and has a field
+    for any cloud model ID.
+  - The desktop overlay lists your local models and each configured provider's models from
+    the server.
+- **`GET /v1/models` says where each model runs:** every entry has a `location` field,
+  `"local"` or `"cloud"`, taken from the engine that serves it. Ollama and ALP's other local
+  engines are `local`; LiteLLM is `cloud`; NVIDIA NIM is `local` when `NIM_HOST` is a loopback
+  or private-network address and `cloud` otherwise, including the default
+  `integrate.api.nvidia.com`. The app labels models from this field. See the
+  [API server reference](https://github.com/devsolux/alp/wiki/Deployment-Api-Server#get-v1models).
+- **`POST /v1/models/load`** loads a model on the Ollama host the server uses, and skips every
+  other engine. The model picker calls it when you choose a model. See the
+  [API server reference](https://github.com/devsolux/alp/wiki/Deployment-Api-Server#post-v1modelsload).
+- **Cloud providers:** the `cloud` engine and the cloud router reach Anthropic, OpenAI (and
+  Codex), Google Gemini, OpenRouter (including `openrouter/auto`), DeepSeek
+  (`DEEPSEEK_API_KEY`), MiniMax and Atlas Cloud; any one of their keys enables cloud models in
+  `alp serve`. First-run defaults are `claude-sonnet-5-5`, `gpt-6.2-sol`, `gemini-4-hydrogen`,
+  `deepseek-flash`, `MiniMax-M4` and `openrouter/anthropic/claude-sonnet-5.5`; the eval,
+  optimize and recipe judge is `gpt-6.1-terra`. Model names with a `:` are Ollama tags and stay
+  local, and MiniMax names match case-insensitively. The full list is in
+  [Intelligence](https://github.com/devsolux/alp/wiki/Architecture-Intelligence).
+- **Local models:** eight Qwen 3.5, 3.6, 3.8 and Qwen 4 Ollama models, the same in the desktop
+  app, `alp init`, the installer, the model catalog (Python and Rust) and the Download tab.
+  `alp init` picks by usable memory, from `qwen3.5:0.8b` (1.3 GB) to `qwen3.5:122b` (81 GB),
+  and steps down to a model the chosen engine can load, so MLX, llama.cpp and vLLM never get an
+  Ollama-only tag. The desktop app picks the second-largest model that fits. See
+  [Installation](https://github.com/devsolux/alp/wiki/Getting-Started-Installation).
+- **Privacy:**
+  - No usage analytics. No event, installation ID or usage figure about how ALP is used is
+    sent anywhere, by the installer, the CLI, the server, the web UI or the desktop app.
+  - Local telemetry (`[telemetry]`) is off by default. When on, it writes to
+    `~/.alp/telemetry.db` and nothing leaves the machine.
+  - [Privacy](https://github.com/devsolux/alp/wiki/Telemetry) lists every outgoing connection and how to turn it off.
+- **Configuration and data:**
+  - Configuration is the `ALPConfig` dataclass tree, read from `~/.alp/config.toml`.
+    `load_config` logs every unknown section and key; `alp init --full` writes a complete
+    reference config.
+  - The SQLite stores (knowledge, traces, audit, telemetry, optimization, digest, agents,
+    scheduler, sessions and spec-search sessions) version their schema in `PRAGMA user_version`
+    and apply the steps a file is missing in one transaction. A store refuses a database
+    written by a newer release with a `SchemaVersionError` that names the file.
+- **Desktop app:** bundle identifier `com.devsolux.alp`. The Linux `.deb`, `.rpm` and
+  AppImage are built on Ubuntu 24.04 and need glibc 2.39 (Ubuntu 24.04, Debian 13, Fedora 40,
+  RHEL 10 or later).
+- **Deployment:** the launchd plists in `deploy/launchd/` are `com.devsolux.alp` (the server)
+  and `com.devsolux.alp.ci-audit` (the weekly audit). On macOS, `alp gateway start --install`
+  installs `com.devsolux.alp.gateway`, which logs to
+  `~/Library/Logs/com.devsolux.alp.gateway.log`, the file `alp gateway logs` names.
+- **Command line:** `alp` shows a one-line notice when the repository has a newer stable
+  release tag, never a pre-release. `ALP_NO_UPDATE_CHECK=1`, `CI=true` or `[updates] auto_update = false` turn it
+  off.
+- **Development:**
+  - `./dev.sh` wraps setup, the dev servers, builds, checks and docs; `./dev.sh doctor` checks
+    the tools and the checkout without changing anything.
+  - The Makefile is the CI. `make ci` (lint, tests, Rust, frontend, installer bats, docs) runs
+    as the pre-push hook, `make lint` and gitleaks as the pre-commit hook. `make security`
+    (gitleaks, trivy, bandit, semgrep) and `make audit` run on demand; `make check` runs
+    `make ci`, then `make security`. `make versions` fails unless every manifest names the same
+    release.
+  - Git and GitHub targets for `devsolux/alp`, with `main` as the only branch:
+    `make github-bootstrap` (a public repository by default), `make github-public`,
+    `make github-push` (a Conventional Commits subject, `make check`, never a forced push),
+    `make github-pull`, `make github-release` (`v<version>`) and `make github-release-desktop`
+    (`desktop-v<version>`). Release targets tag only a clean, pushed `main` and never move a
+    tag.
+  - GitHub Actions runs release workflows only (`v*` and `desktop-v*` tags, or a manual
+    dispatch), with read-only default permissions, job-level write scopes, full-SHA action pins
+    and concurrency groups.
+  - `AGENTS.md` holds the rules for AI coding agents and contributors; `CLAUDE.md` imports it.
+    `.claude/skills/` and `.claude/agents/` hold the Claude Code project skills and subagents,
+    adapted from the MIT-licensed Agents Skills collection.
+- `make docs-wiki` exports the documentation, sidebar and screenshots as a GitHub Wiki archive.
+- **Several model sources at once in Settings → Models.** ALP already runs every engine it
+  discovers and the cloud engine side by side; Settings now shows them that way:
+  - **Local Models** groups Ollama and each OpenAI-compatible server type (LM Studio, vLLM,
+    SGLang, llama.cpp, MLX) with the models the server found on it. In the desktop app each
+    server type has its own address and optional key, so several servers can run at once.
+  - **Cloud Providers** keeps each provider's key next to the models it unlocks. Saving a key
+    turns on the provider's first model.
+  - **Active models**: every model has an on/off switch, and chat, agents, the model picker
+    and setup offer only the models that are on. Until you choose, the models the ALP server
+    lists itself are on; **Use Defaults** goes back to that.
+- `GET /v1/models` names the engine that serves each model in a new `engine` field.
+- Desktop commands `get_server_hosts` and `set_server_host` read and write
+  `[engine.<server>] host` in `~/.alp/config.toml` for the five OpenAI-compatible server types.
+- **The desktop app is the operator of the server it starts.** Each start of `alp serve`
+  gets a new operator credential (32 bytes of OS randomness) in `ALP_OPERATOR_TOKEN`, so the
+  server writes no `~/.alp/operator-token`. The desktop command `operator_bootstrap` returns
+  it to the main window, which exchanges it for an operator session. The credential is kept
+  in memory only. See [Using the app](https://github.com/devsolux/alp/wiki/User-Guide-App#the-operator-session-in-the-desktop-app).
+- **Settings → Embeddings.** Pick the Ollama embedding model (`[tools.storage] embedding_model`,
+  default `nomic-embed-text`) from recommended and downloaded models, download it, and see how
+  much of the knowledge index it has embedded. **Re-embed** brings passages embedded by another
+  model up to date in the background, with progress and **Stop**.
+- **Settings → Memory** edits memory context (on/off, results added, minimum relevance, max
+  tokens) instead of only showing it. Changes apply from the next message.
+- **Settings → Dictation and Spoken Replies** choose the speech-to-text engine, Whisper model
+  and spoken language, and the voice engine, voice (grouped by language, with a preview in the
+  voice's language) and speaking rate. Each engine shows what it still needs. Deepgram,
+  Cartesia and ElevenLabs keys are entered next to their engine.
+- `/v1/settings` reads and changes these settings: validated, written to `config.toml` and
+  applied without a restart. `/v1/settings/embeddings` (with `/reindex`) and
+  `/v1/settings/speech` (with `/voices` and `/reload`) report and manage the models and voices.
+  See [API server](https://github.com/devsolux/alp/wiki/Deployment-Api-Server).
+- Kokoro voices `ff_siwis`, `if_sara`, `im_nicola`, `ef_dora`, `em_alex`, `pf_dora`, `pm_alex`,
+  `hf_alpha` and `hm_omega`, and the OpenAI voices `ash`, `coral` and `sage`.
+- **Agents use the connectors you grant them.** A managed agent granted a connected connector
+  gets its live tools, to read and change data in the service itself (create a reminder,
+  draft an email, update a spreadsheet, append to a note), and `connectors_search` over what
+  that connector synced unless the grant turns search off. Each tool says whether it only
+  reads or changes data, and requires the `tool:invoke` capability. No connector tool sends
+  a message to other people: agents create drafts. An agent's **Connectors** tab grants and
+  revokes connectors and picks their tools; **Let this agent use connectors** turns them all
+  off for that agent (agent config `connector_tools = false`) and keeps the grants.
+- **Google agent tools.** A connected Google source gives the agents granted it the live
+  tools of its Google Workspace MCP server, read from the server at most every 5 minutes
+  and named `gmail_*`, `gdrive_*`, `gcalendar_*`, `gtasks_*`, `gpeople_*`, `gchat_*`, `gdocs_*`,
+  `gsheets_*` and `gslides_*`. Tools that send, reply to, forward or share are never offered,
+  nor Gmail's `create_filter`.
+- **Google Chat connector.** Indexes the messages of your Chat spaces, group chats and direct
+  messages through Google's Chat MCP server, all history on the first sync and new messages
+  after that.
+- **Google Docs, Google Sheets and Google Slides connectors.** They give agents those
+  products' tools and sync nothing; Google Drive already indexes their text. The Connectors
+  page shows such tools-only connectors without **Sync**, and
+  `POST /v1/connectors/{id}/sync` answers `400` for them.
+- **Apple Reminders connector.** Indexes every reminder, open and completed, of every list.
+  Agents can list lists, search, create and update reminders, and complete or reopen them.
+- **Apple Mail connector.** Indexes the Inbox and Sent mailboxes of every account in Mail
+  (the first sync covers 90 days). Agents can search and read mail, save drafts and mark
+  messages read or flagged; ALP never sends mail.
+- **iCloud Drive connector.** Indexes the text, Markdown, CSV, PDF and Word files that are
+  downloaded to this Mac and skips the ones only in iCloud. Agents can list, search and read
+  files and write text files inside iCloud Drive, replacing a file only when they ask to.
+- **Apple agent tools:** Notes (search, read, create), Calendar (upcoming, search,
+  calendars, create an event), Contacts (search, read), iMessage (search, read a
+  conversation; no sending), Music (search, now playing, play, pause) and Health (a daily
+  summary). Each Apple card says which macOS permissions it needs: Full Disk Access to read
+  an app's database, Automation to control Reminders, Mail, Music, or Calendar and Notes when
+  an agent adds to them.
+- **Agent tools for the other connectors**, all named after the connector:
+  - Slack, Hacker News, Oura, Strava, Spotify, Granola and WhatsApp: read tools (channels,
+    threads, users; stories; daily summaries; activities; recently played; notes; chats).
+  - Notion: search, read pages, query databases, create a page and append text.
+  - Obsidian: search, list and read notes, create a note and append to one. Paths stay inside
+    the vault and only `.md` files are written; a note is overwritten only on request.
+  - Outlook: search, list and read mail and folders; save a new, reply or reply-all draft;
+    mark read or unread, move and flag a message.
+  - Dropbox: search, list and read files; save a text file of up to 1 MB and create a folder.
+  - Gmail (app password) and Email (IMAP): list mailboxes, search and read (leaving mail
+    unread), mark read or unread, flag, move and archive, in any mailbox.
+  - GitHub notifications: list, and mark a notification read.
+  - Weather (current and forecast) and News / RSS (feeds, latest items, search).
+
+  No tool sends or forwards a message, deletes mail or files permanently, or shares a file.
+  Each connector's section in the [guide](https://github.com/devsolux/alp/wiki/User-Guide-Channels-And-Connectors) lists
+  its tools.
+- **Grouped Connectors page.** The page (formerly Data Sources) shows Google, Apple and
+  External connectors in their own sections, each with how many are connected; connected
+  cards come first. A connected card's **Agent tools** disclosure lists its tools and marks
+  each one **Reads** or **Changes data**. Connectors that only give tools say so and offer
+  no sync. Every card says what it reads, the digest sources included: GitHub Notifications,
+  Oura Ring and Weather show where to create the token or key and ask for it on the card, and
+  Hacker News connects with one click. On an agent's **Connectors** tab, Spotify, Strava and
+  News / RSS point to the Connectors page, where they are set up.
+- **`find_tools` and `call_tool`.** When an agent's connector and MCP tools are more than
+  `[tools] max_advertised_tools` (new, default 40), the model sees these two tools instead of
+  each one: `find_tools` returns the best matches for keywords with their input schemas, and
+  `call_tool` runs one by name. `call_tool` requires `tool:invoke`; the tool it runs passes
+  the same capability, grant and approval checks as a direct call.
+- **MCP Server page.** A new sidebar item above Connectors manages external MCP servers:
+  stdio programs (command and arguments, working directory, environment variables) and
+  Streamable HTTP endpoints (URL, optional bearer token). Each server shows Active/Inactive,
+  its health and tool count, and has Edit, Remove, Activate/Deactivate, **Test connection**
+  (handshake and tool list, no tool call, nothing saved) and **Refresh tools**. Servers from
+  `config.toml` are listed read-only.
+- **MCP Servers tab on each managed agent**, before Connectors. An agent uses only the
+  servers granted to it. The tab grants and revokes managed servers and the servers from
+  `config.toml`, picks all of a granted server's permitted tools or a selection (an empty
+  selection grants none), turns a grant off for this agent, creates a server granted to this
+  agent only, and edits a shared server with the affected agents shown. The grant and the
+  server's state are checked again before every call. Managed servers' tools are named
+  `mcp_<server id>_<tool>`, so two servers can offer the same tool name. An archived agent
+  uses no server and keeps its grants.
+- `/v1/mcp/servers` (list, create, edit, rename/activate, delete, test, refresh, draft test),
+  `/v1/mcp/policy` and `/v1/managed-agents/{id}/mcp-servers` (with `PUT` and `DELETE
+  /config/{server_name}` for `config.toml` servers) behind the usual API
+  authentication. Secrets are write-only (`keep` / `replace` / `clear`) and never returned.
+- `[tools.mcp] management` (`auto`, `local`, `restricted`, `off`) and `allowed_hosts`. On a
+  server reachable from the network (`auto` with a non-loopback bind), the UI can't start
+  programs and can reach only public HTTPS hosts or the hosts you allow.
+- `alp add` templates `memory`, `sequential-thinking`, `everything`, `fetch`, `git`, `time`
+  and `playwright`, custom servers (`--command`, `--url`), `--list`, `--remove`, `--replace`,
+  `--as`, `--test`, `--cwd`, `--include-tool` and `--exclude-tool`.
+- MCP client: protocol revisions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05, paginated
+  tool lists, `notifications/tools/list_changed`, server `ping`, SSE replies with
+  notifications, ending the HTTP session on close, and text, image, audio, resource and
+  structured tool results.
+- **MCP tool lists update on their own.** A `notifications/tools/list_changed` triggers a
+  background re-list right away, also while no agent is running (stdio servers' notices and
+  `ping`s are handled as they arrive, not at the next request), and the MCP Server page shows
+  the new tools. Streamable HTTP servers that announce changes get a listening `GET` event
+  stream; servers that answer 405 are not asked again. A list older than 5 minutes is
+  re-listed in the background instead of delaying the agent, for config servers too. A
+  re-list that fails on a running server keeps the previous tools and retries after 30
+  seconds instead of disconnecting it.
+- **MCP package updates.** ALP reads the npm or PyPI package an `npx`/`uvx` server runs and
+  offers the newest eligible release: final, not deprecated or yanked, at least
+  `[tools.mcp] update_min_age_days` (default 3) days old, and a major update only when you
+  confirm it (date-based versions and releases within `0.0` never count as major; PyPI
+  post-releases count as final). Servers that run a git, file or URL source, a local
+  archive, an npm alias, or another registry or index (a launcher option, or
+  `NPM_CONFIG_REGISTRY`, `UV_INDEX_URL` and similar in the server's environment) are left
+  alone. An update restarts the server, so a tool call running at that moment fails.
+  - **Check for Updates** on the MCP Server page, and **Update to …** per UI-managed server
+    (`POST /v1/mcp/updates/check`, `POST /v1/mcp/servers/{id}/update`).
+  - `alp add --update [NAME]` with `--check`, `--major` and `--yes` for config servers; the
+    MCP Server page shows the command, with `--major` for a major update.
+  - `[tools.mcp] auto_update` (off by default): `alp serve` applies same-major updates to
+    pinned packages once a day and logs major ones.
+  - These lookups contact `registry.npmjs.org` and `pypi.org` with the package name only
+    (see `docs/telemetry.md`).
+- **MCP directory search** (`[tools.mcp] directory_search`, off by default). The operator can
+  look up servers to add on mcpservers.org: `GET /v1/mcp/directory/search?query=` with an
+  operator session, or the `mcp_directory_search` tool in the operator's chats, where every
+  suggested search waits for approval and shows the destination and the exact term. ALP sends
+  only the term to `https://mcpservers.org/search` (5 second timeout, two requests at a time,
+  no redirect to another site) and reads at most five candidates from the page: name, listing,
+  publisher or GitHub repository, transport, authentication and access scope when stated, and
+  a short description, all marked unverified. Sponsored entries and off-site links are dropped,
+  and nothing is installed. Answers are cached for 15 minutes; a failed search names its
+  outcome (`no_match`, `unreadable`, `throttled`, `offline`, `disabled`, `invalid_query`) with
+  a link to the same search in the browser. The audit log records the outcome and result count,
+  never the term. See [Directory search](https://github.com/devsolux/alp/wiki/User-Guide-Mcp-External-Servers#directory-search).
+
+- **Google Tasks card** on the Connectors page. The connector existed but had no card.
+- MCP HTTP transport errors carry the code `rate_limited` for HTTP 429, so a caller can wait
+  and retry instead of treating it as a generic failure.
+- `alp.connectors.oauth.SetupRequiredError`: a provider refused a request until the user
+  changes their setup (an API to enable). Like `ReconnectRequiredError`, its message is shown
+  unchanged.
+- **Skill packages.** Every skill has a package ID: `builtin:<name>`, `workspace:<name>`
+  (`./skills/<name>/` of the current project), `local:<name>` (`<skills_dir>/local/<name>/`)
+  or `imported:<source>/<name>` (`<skills_dir>/<source>/<name>/`). Kinds never shadow each
+  other. One service, `alp.skills.packages.SkillPackageService`, lists, installs, writes,
+  syncs, validates and removes packages for `alp skill`, `/v1/skills` and the `skill_manage`
+  chat tool. See [Skills](https://github.com/devsolux/alp/wiki/User-Guide-Skills).
+  - Installs and edits are staged next to the package and renamed into place, so nothing
+    ever reads half a package; an interrupted write is cleaned up or rolled back the next
+    time ALP opens `skills_dir`.
+  - Each install writes its own record, `.source`: source, commit, digests of the upstream
+    and installed files, trust tier and translated tools. A `.source` or
+    `metadata.alp.source` shipped inside a package is ignored, and an imported package whose
+    files changed since the install is listed with a problem and not used.
+  - A package holds at most 256 files and 5 MiB, no file over 1 MiB, no symbolic links.
+  - Removing a package that a managed agent is assigned is refused. Built-in and workspace
+    packages cannot be removed, and only local packages can be edited.
+- `alp skill new <name> --description ... --body-file <file>` writes a local package, and
+  `alp skill validate <id, name or path>` checks one without using it.
+- `alp skill refresh [<source>]` downloads source catalogs and is the only skill command that
+  touches the network; `search`, `install` and `sync` read the cached catalog, and `install`
+  and `sync` take `--refresh`. A failed refresh keeps a usable cache and says it may be
+  stale.
+- `alp skill install <source>:<category>/<name>` picks a category when names repeat; the
+  install shows what it will copy and installs exactly that. `--replace` updates an
+  installed package. `--with-scripts` prints a warning before it copies `scripts/`; only the
+  CLI can import scripts.
+- `alp skill sync` shows its plan (new, updated, unchanged, invalid), asks, then applies that
+  plan package by package; `--dry-run` and `--yes` skip the question either way. A package
+  that changed since the plan fails on its own, and nothing is applied if the source's commit
+  moved.
+- `/v1/skills` routes over the package service: `GET /v1/skills`, `GET /v1/skills/{id}`,
+  `GET /v1/skills/sources`, `GET /v1/skills/catalog`, `POST /v1/skills/validate`,
+  `POST /v1/skills/install/preview` and `POST /v1/skills/sync/preview` read; `POST
+  /v1/skills/catalog/refresh`, `POST /v1/skills/install`, `POST /v1/skills/sync/apply`,
+  `POST /v1/skills/local`, `PUT /v1/skills/{id}` and `DELETE /v1/skills/{id}` need an
+  operator session. An edit carries the digest it read and is refused (`409`) if the package
+  changed. Errors answer `{"detail": {"code", "message", "details"}}`.
+- **Skills page** (`/skills`, in the sidebar after Connectors). It lists the installed skills
+  by source with their problems and the agents that use each, searches the catalogs saved on
+  this computer (only **Refresh Catalogs** downloads them), and installs a skill after showing
+  exactly what it copies (never its scripts). **New Skill** writes a local skill; local
+  skills can be edited, any skill checked for an update, and a skill no agent uses removed.
+  Browsing and searching work for everyone; installing, writing, editing and removing need
+  the operator session.
+
+- **Teams.** A team is a lead managed agent and the members it hands tasks to with a
+  `delegate` tool. Each membership names the member's tools (intersected with what the agent
+  is granted at the time; admin and control tools are never offered), a description, whether
+  it receives the lead's context, and optionally a team it leads, which it can delegate on to.
+  Runs share one deadline, delegation count, set of active slots and token budget across
+  every level; each delegation reserves tokens before it starts, and a run whose usage
+  can't be measured dispatches nothing more. A busy member answers `busy` at once. Members on
+  a cloud model need the team's `allow_remote_models`. In an interactive run members ask you
+  to approve guarded actions; in a background, API or scheduled run those actions are not
+  done and the run ends `review_needed`. Teams can run on a `cron` or `interval` schedule.
+  Runs of a stopped process are marked `interrupted` at the next start. Each finished run is
+  written to the audit log (IDs, status and counts, never the task). See
+  [Teams](https://github.com/devsolux/alp/wiki/User-Guide-Teams).
+  - `alp team` creates, edits, runs, exports and imports teams: `list`, `show`, `create`,
+    `edit`, `member add|update|remove`, `pause`, `resume`, `archive`, `run`, `runs`,
+    `run-show`, `export`, `import` and `templates`. Every change shows its plan first.
+  - `/v1/teams`: lifecycle with `dry_run` plans and `expected_revision`, templates, import and
+    export, and runs (`stream: true` for server-sent events with approval cards, or a `202`
+    background run; `Idempotency-Key` makes retries return the same run). Each change is
+    logged with who made it. `delegation_start` and `delegation_end` carry the member's run
+    as `member_run_id`, which the member's own events, approval requests included, carry as
+    their `run_id`.
+  - The `team_manage` control tool in operator chats lists, plans and changes teams and starts
+    runs; the approval card shows each agent's model and provider, tools and the data it
+    receives, and a run happens inside the chat.
+  - Team templates (`format = "alp-team"`, `version = 1`) carry names and portable references
+    (`local:<skill>`, `mcp:<server>`, `connector:<id>`), never IDs or credentials. Importing
+    lists the agents, skills and services this install lacks and grants nothing. ALP ships a
+    **Marketing** template (lead, video producer, Instagram editor, n8n automation).
+  - `[teams]` sets the instance limits: `max_members`, `max_depth`, `max_delegations`,
+    `max_active_delegations`, `max_root_runs`, `run_timeout_seconds`, `run_token_budget`,
+    `delegation_token_reservation` and `schedule_poll_seconds`. A team's settings can only
+    lower them.
+  - **Teams page** in the web UI and the desktop app, next to Agents in the sidebar. It lists
+    teams with their status, lead, member count and schedule (archived ones on request),
+    creates and edits teams (members' tools picked from what each agent holds, remote models,
+    instructions, the six run limits, schedule), and pauses, resumes, exports and archives
+    them. Every change shows its plan first and offers **Review Again** after a conflict;
+    archiving says it is permanent. A team's page shows who takes part in a run, its
+    problems, its change log and removed members. **Run** streams the delegation tree, with
+    each approval card in the task of the member that asked, and **Stop**; **Run in Background** starts a `202` run and checks on it
+    while the page is open. Each start sends a new `Idempotency-Key`. Past runs show their
+    task, result, reason, budget, tree and trace IDs. **Import Template** maps each member to
+    an agent, links missing skills and services to the agent's tab and shows the plan. See
+    [Teams](https://github.com/devsolux/alp/wiki/User-Guide-Teams).
+- Desktop command `save_text_file` saves a file the web UI made, such as an exported team,
+  where you choose in the system's Save dialog. The desktop webview ignores download links.
+
+- **Approvals for guarded tool calls.** Every tool call, made directly, through `call_tool`,
+  by a skill pipeline, a managed agent or a team member, passes one guarded path: rate limit,
+  the run's cancellation and deadline, its arguments, the outbound data check, the capability
+  policy, the agent's live grant, the taint check, then the call's effect. ALP decides the
+  effect (`read`, `write`, `send`, `admin` or `privileged`) from what the tool is; an MCP
+  server's annotations are shown but never trusted. A model's call waits for your approval
+  when it sends, changes ALP, runs code or commands, changes data through a connector or an
+  MCP server, or is marked as requiring confirmation. A run nobody can answer doesn't wait:
+  the call changes nothing and returns `approval_required`. See
+  [Approvals](https://github.com/devsolux/alp/wiki/User-Guide-Approvals).
+  - Who can answer: the operator's chat in the web UI or the desktop app, a streamed
+    `/v1/chat/completions` or managed-agent message sent with an operator session, and
+    `alp ask`, `alp chat`, `alp agents ask` and `alp team run` on a terminal (`y`/`N`).
+    Schedules, non-streamed requests, the **Run** button and the Python SDK without an
+    approver can't.
+  - An approval covers exactly the arguments (by digest) and the tool as it was when the
+    card appeared. If the tool, the policy, the effect or the agent's grant changed in
+    between, the call ends `conflict` and doesn't run. A change to an agent or a team is
+    planned first, shown on the card, and applied only if planning it again gives the same
+    digest.
+  - A call waits up to `[security] approval_timeout_seconds` (300) and never past the run's
+    deadline; at most `[security] max_approval_waiters` (8) wait at once, and others answer
+    `busy`. Requests left open by a stopped server are cancelled at the next start, and one
+    that was running is marked `unknown`.
+  - `[security] trusted_read_tools` lists MCP tools (`mcp:<server>/<tool>`) that may run as
+    reads without asking.
+  - Every step of a request is written to the audit log with the request, tool, run and
+    actor, never the arguments. Decisions are kept in `~/.alp/approvals.db`.
+- **Approval cards.** The chat shows each request with the tool, its effect and service, the
+  reason, the redacted arguments, a countdown, **Approve** and **Deny**, then how the call
+  ended. A change to an agent or a team also shows the plan: a summary, what changes and the
+  warnings. The **Approval Bell** lists the same requests, plans included. Streams carry
+  `approval_required` and `approval_decision` events for their own run and the runs it
+  started.
+- **The operator session.** An API key no longer lets a client approve anything; the
+  operator session does. `POST /v1/operator/session` exchanges the operator credential for a
+  session (8 hours, sent in `X-ALP-Operator`), `GET` reports whether sessions and control
+  tools are available, and `DELETE` ends one. `alp serve` on a loopback address without
+  `ALP_OPERATOR_TOKEN` writes a new credential to `~/.alp/operator-token` (owner-only) at
+  each start, prints its path and deletes it on shutdown. **Settings → Operator** signs in
+  with it and shows the session, local mode and control tools.
+- `/v1/approvals`: `GET /pending`, `GET /{id}`, `GET /runs/{run_id}`, `POST /{id}/approve`
+  and `POST /{id}/deny`. A run's request is seen and decided only with the session of the
+  operator who started the run; deciding a request that isn't pending answers `409`.
+- **Control tools** (`[server] control_tools`, off by default). The operator's chat can
+  manage agents (`agent_manage`), their skills, MCP servers and connectors
+  (`agent_skill_manage`, `agent_mcp_manage`, `agent_connector_manage`), skills
+  (`skill_manage`) and teams (`team_manage`). They are offered only on a server bound to a
+  loopback address, and only to runs an operator session started, never to agents, team
+  members or runs another run started. Reads run directly; every change shows its plan and
+  asks.
+- **Explicit grants for managed agents.** An agent uses a connector, a managed MCP server, a
+  `[tools.mcp]` server (by name) or a skill only through a grant. A grant has an on/off
+  state and, for connectors and MCP servers, all permitted tools or a selection; a connector
+  grant also says whether `connectors_search` covers its data. Every change to an agent's
+  settings or grants gives it a new revision and a history entry (`agents.db` schema version
+  3), and a change prepared against an older revision is refused with `revision_conflict`.
+  See [Agents](https://github.com/devsolux/alp/wiki/User-Guide-Agents#grants-what-a-managed-agent-may-use).
+  - `/v1/managed-agents`: `POST` takes `grants` and `dry_run`; `PATCH` takes `grants`,
+    `expected_revision` and `dry_run`; `POST /{id}/grants` changes grants alone;
+    `GET /{id}/access` shows the grants, revisions and skill readiness;
+    `GET /access/ungranted` lists live agents with no grant; `DELETE /{id}` archives with
+    `expected_revision` and `dry_run`. Every change returns its `plan` (diff, warnings and
+    the revision it applies to).
+  - `alp agents create` (with `--connector`, `--mcp`, `--config-mcp`, `--skill`), `access`,
+    `grant` (with `--tools`, `--slot`, `--search/--no-search`), `revoke`, `ungranted` and
+    `delete`. Changes show their plan; `--dry-run` stops there and `--yes` skips the
+    question.
+- **Reviewed agent edits in the web UI.** Editing an agent's instruction or model, the
+  connectors switch, grant changes and archiving show ALP's plan (what changes, warnings)
+  before anything changes; on the grant tabs that is **Review Changes**, then **Apply
+  Changes**. An edit sends only the setting that changed, with the revision you saw; if the
+  agent changed elsewhere, the dialog reloads it and offers **Review Again**.
+- **Skills tab on each managed agent.** It assigns and unassigns installed skills, turns one
+  on or off for the agent, shows whether the agent has what each skill needs, and binds a
+  skill's MCP slots to servers, warning when the chosen server isn't granted to the agent.
+- **Agents without access.** The Agents page lists, in a notice you can dismiss, the agents
+  that have no skill, MCP server or connector (`GET /v1/managed-agents/access/ungranted`).
+- `alp ask --yes` and `alp agents ask --yes` approve every guarded call of that command up
+  front and record each one.
+- **Stable desktop releases check update signatures against the app's key.** Before a
+  `desktop-v*` release is published, `desktop.yml` verifies every update signature against
+  `plugins.updater.pubkey` (`frontend/src-tauri/scripts/verify-updater-signature.mjs`), so
+  a `TAURI_SIGNING_PRIVATE_KEY` from another key pair fails the build instead of publishing
+  updates no installed app accepts. The run also warns when `APPLE_ID`, `APPLE_PASSWORD`
+  or `APPLE_TEAM_ID` is set without `APPLE_CERTIFICATE`: Apple notarizes only apps signed
+  with a Developer ID certificate. See [Desktop auto-update](https://github.com/devsolux/alp/wiki/Desktop-Auto-Update).
+- **`make github-secrets-check` checks the release secrets on GitHub.** It starts the manual
+  `release-secrets.yml` workflow on the pushed `main`, which builds and publishes nothing:
+  it signs a sample with `TAURI_SIGNING_PRIVATE_KEY` and verifies it against the app's
+  public key, and logs in to Apple's notary service with `APPLE_ID`, `APPLE_PASSWORD` and
+  `APPLE_TEAM_ID`. The Apple check is now `scripts/ci/apple-notary-preflight.sh`, shared
+  with the preflight `desktop.yml` runs before a notarized build. See
+  [Checking the secrets](https://github.com/devsolux/alp/wiki/Development-Workflow#checking-the-secrets).
+
+### Changed
+
+- **Updates come from GitHub, never PyPI.** The `alp` name on PyPI belongs to another project.
+  The CLI's update notice now reads the repository's `v*` release tags
+  (`api.github.com/repos/devsolux/alp/git/matching-refs/tags/v`, no identifier sent).
+  `alp self-update` updates the installer's git checkout and uv tools; for any other install
+  it prints the installer command and exits instead of running `pip install --upgrade alp`.
+  Hints for optional extras say `uv sync --extra <name>`.
+- The chat box suggests creating a team ("Create a team to plan our next campaign") when
+  chat can do it: you are signed in to the operator session and `[server] control_tools` is
+  on. Otherwise it keeps the plain "Message ALP".
+- **The web UI and the desktop app start faster.** Chat and the app shell load first; every
+  other page (Agents, Teams, MCP Servers, Connectors, Skills, Dashboard, Logs, Settings, Get
+  Started) loads the first time you open it. The first screen now downloads about a third
+  less JavaScript, and the charts library loads only with the Dashboard. The service worker
+  still caches every page, so the web UI keeps working offline.
+
+- **New Agent shows its plan before it creates the agent.** The wizard's last button is now
+  **Review Agent…**: ALP checks the new agent and shows its settings and warnings, and
+  nothing is created until you choose **Create Agent**. Cancelling the review keeps what you
+  typed.
+- **Breaking:** managed agents use only what they are granted. Until now every tool-using
+  agent got the tools of every connected connector, every active managed MCP server and
+  every `[tools.mcp]` server, with `connectors_search` over everything synced. After the
+  upgrade an agent has none of these until you grant them. Upgrade: list the agents to
+  re-grant with `alp agents ungranted` (or `GET /v1/managed-agents/access/ungranted`; it
+  lists only agents with no grant at all, so check the others with `alp agents access
+  AGENT`), then grant what each one used: `alp agents grant AGENT --connector <id> --mcp
+  <server id> --config-mcp <name> --skill <id>`, or `POST /v1/managed-agents/{id}/grants`
+  with an operator session and `{"grants": {"connectors": [{"id": "<id>"}], "mcp": [{"id": "<server id>"}],
+  "config_mcp": [{"id": "<name>"}], "skills": [{"id": "<id>"}]}}`, or the agent's
+  Connectors, MCP Servers and Skills tabs. A connector must be connected before it can be
+  granted.
+- **Breaking:** guarded calls are no longer approved for you. The server, the desktop app and
+  managed-agent streams approved every tool marked as requiring confirmation, and `alp ask`
+  and `alp agents ask` did too (`alp agents ask --no-yes` turned prompts on). Now a call that
+  needs approval asks the operator or doesn't run ([Approvals](https://github.com/devsolux/alp/wiki/User-Guide-Approvals)).
+  Upgrade: sign in under **Settings → Operator** to approve from chat; on the CLI answer the
+  prompt, or pass `--yes` to `alp ask` or `alp agents ask` to approve a command's calls up
+  front. `--no-yes` is gone.
+- `[security] enforce_tool_confirmation` now has an effect: while it is on (the default), a
+  model's call to a tool marked as requiring confirmation, such as `git_commit`, asks first.
+  The loader used to accept it and nothing read it.
+- **Breaking (HTTP API):** `PATCH /v1/managed-agents/{id}` merges `config` instead of
+  replacing it: named fields change, `null` clears a field that can be cleared, and the
+  others stay. Creating or editing an agent with an unknown `config` field answers `422
+  unknown_config_field`, and a change with a stale `expected_revision` answers `409
+  revision_conflict`; errors are `{"detail": {"code", "message", ...}}`. Upgrade: send only
+  the fields you change, and `null` for one you want removed.
+- **Breaking (HTTP API):** creating and changing managed agents and teams needs the operator
+  session, as approvals and `/v1/skills` changes already do. An API key alone could grant an
+  agent MCP servers and connectors. These requests now answer `401` without an
+  `X-ALP-Operator` session (`403` on a server that offers no operator sessions) and change
+  nothing:
+  - `POST /v1/managed-agents`, `POST /v1/templates/{id}/instantiate`,
+    `PATCH /v1/managed-agents/{id}`, `POST /v1/managed-agents/{id}/grants` and
+    `DELETE /v1/managed-agents/{id}`;
+  - `POST /v1/managed-agents/{id}/mcp-servers`, and `PUT` and `DELETE` on
+    `/v1/managed-agents/{id}/mcp-servers/{server_id}` and `.../mcp-servers/config/{name}`;
+  - `POST /v1/teams`, `POST /v1/teams/import` with `"dry_run": false`,
+    `PATCH /v1/teams/{id}`, `POST /v1/teams/{id}/status` and `DELETE /v1/teams/{id}`.
+
+  A `dry_run` of any of them, every read, runs, messages, tasks, pause and resume still need
+  only the API key. The agent's and team's revision log now names the operator
+  (`operator:<id>`) instead of `api`. The **Agents** and **Teams** pages say when you aren't
+  signed in, and a refused **Apply** links to **Settings → Operator**. Upgrade: sign in under
+  **Settings → Operator** (the desktop app does it for you). A script exchanges the operator
+  credential at `POST /v1/operator/session` and sends the returned session in the
+  `X-ALP-Operator` header; on the server, `alp agents` and `alp team` need no session. See
+  [Approvals](https://github.com/devsolux/alp/wiki/User-Guide-Approvals#what-needs-the-operator-session).
+- **Breaking (HTTP API):** changing the MCP server catalog, an agent's messaging channels or a
+  tool's keys needs the operator session too. With the API key alone, `PUT
+  /v1/mcp/servers/{id}` could rewrite the command or URL of a server already granted to an
+  agent, and a channel binding or a saved key changes who reaches an agent and on whose
+  account its tools run. These requests now answer `401` without an `X-ALP-Operator` session
+  (`403` on a server that offers no operator sessions) and change nothing:
+  - `POST /v1/mcp/servers`, `PUT`, `PATCH` and `DELETE /v1/mcp/servers/{id}` and
+    `POST /v1/mcp/servers/{id}/update`;
+  - `POST /v1/managed-agents/{id}/channels` and
+    `DELETE /v1/managed-agents/{id}/channels/{binding_id}`;
+  - `POST /v1/tools/{tool}/credentials` and `DELETE /v1/tools/{tool}/credentials/{key}`.
+
+  Reads, `POST /v1/mcp/servers/test`, `POST /v1/mcp/servers/{id}/test`, `.../refresh` and
+  `POST /v1/mcp/updates/check` still need only the API key: they save no settings. The **MCP
+  Server** page says when you aren't signed in and turns its changes off on a server without
+  operator sessions; a refused save, channel connection or tool key links to **Settings →
+  Operator**. Upgrade: sign in under **Settings → Operator**; a script sends the session from
+  `POST /v1/operator/session` in the `X-ALP-Operator` header with these requests. See
+  [Approvals](https://github.com/devsolux/alp/wiki/User-Guide-Approvals#what-needs-the-operator-session).
+- **Breaking (Python API):** agents and `ToolExecutor` no longer take `interactive` or
+  `confirm_callback`. Approvals come from the active run's approver. Upgrade: run the agent
+  inside `use_run(RunContext(..., approver=...))`, for example with a `PromptApprover` (see
+  [Approvals](https://github.com/devsolux/alp/wiki/User-Guide-Approvals#in-python)). `AgentManager.update_agent` changes
+  only runtime state and raises `TypeError` for `name`, `agent_type` or `config`; change
+  those through `alp.agents.service.AgentService` (`plan_update`, then `apply`).
+- **Breaking (Python API):** `CallToolTool.execute()` refuses to run anything; the tool
+  executor resolves `call_tool` to the tool it names and checks that tool. Upgrade: run
+  `call_tool` through a `ToolExecutor`.
+- **Breaking (web UI):** **Delete** on a managed agent is now **Archive Agent…**, and it shows
+  what stops before it archives. It did the same (archive) before. Upgrade: nothing to do.
+- **Breaking:** `[skills] active` selects the skills chat (`alp ask` and chats on `alp serve`)
+  uses by package ID, and defaults to `""`, which selects none. `"*"` selects every installed
+  package without problems. Chat also skips a selected package whose required tools or
+  connectors it lacks, one that requires an MCP slot, and packages that share a name.
+  Managed agents keep using their own assignments. Upgrade: run `alp skill list` and set
+  `active` to the IDs you want, for example
+  `alp config set skills.active "builtin:email-draft,local:my-skill"`, or to `"*"`.
+- **Breaking:** skills placed directly in `skills_dir` (`<skills_dir>/<name>.toml`,
+  `<skills_dir>/<name>/`) and the old `<skills_dir>/discovered/` folder are no longer
+  loaded, and packages imported by an earlier version have no valid install record, so they
+  are listed with a problem. Upgrade: move each skill you wrote to
+  `<skills_dir>/local/<name>/` (a flat `<name>.toml` becomes
+  `<skills_dir>/local/<name>/skill.toml`); for each imported skill, run
+  `alp skill remove imported:<source>/<name>` and install it again with
+  `alp skill refresh` and `alp skill install <source>:<name>`.
+- **Breaking:** the `skill_manage` chat tool has the actions `list`, `info`, `search`,
+  `validate`, `refresh`, `install`, `sync_preview`, `sync_apply`, `create`, `update` and
+  `remove`, and takes package IDs. `load` is now `info` and `delete` is `remove`; `create`
+  writes a local `SKILL.md` package and takes no steps. It is offered only in chats started
+  with an operator session; its reads are `read` effects and every change an `admin` effect
+  that waits for approval. It never imports scripts or confirms dangerous capabilities.
+  Upgrade: nothing to do unless you call the tool directly; use the new action names.
+- **Breaking:** `alp skill` commands take a package ID, or a name that only one package
+  has. `alp skill update` is replaced by `alp skill refresh`; `install --url` is replaced by a
+  `[[skills.sources]]` entry with `source = "github"` and `url` (its source ID is
+  `github-<repository name>`); `install --force` is replaced by `--replace`; `sync`
+  updates changed packages itself, so its `--force` and `--tag` are gone.
+  `alp skill discover` saves each pattern as a local
+  package instead of writing `~/.alp/skills/discovered/`. Upgrade: run `alp skill refresh`
+  before the first `search`, `install` or `sync`, and update scripts that call the removed
+  options.
+- **Breaking (HTTP API):** `GET /v1/skills` answers `{skills, active, skipped,
+  active_setting, enabled}` with full package records instead of names, and the placeholder
+  `POST /v1/skills` and `DELETE /v1/skills/{name}` (which changed nothing) are replaced by
+  the routes listed under Added. Upgrade: send package IDs and an operator session.
+- The default `timezone` of `[digest]` and `[proactive]`, and the one `alp init` writes, is
+  `Europe/Berlin` (was `America/Los_Angeles`). Set it to your own zone if you rely on the
+  default.
+- **Breaking:** Apple connectors (Notes, Calendar, Contacts, Health, Music, Reminders, Mail,
+  iCloud Drive), iMessage and Hacker News connect only when you connect them. They used to
+  count as connected as soon as their data was on the Mac, so their tools, writing ones
+  included, could be granted to agents, and they were added to the morning digest.
+  **Connect** on the card, or `alp connect <id>`, turns one on and says what to fix when ALP can't read it
+  (Full Disk Access, an app that isn't installed, no data found); **Disconnect** turns it off
+  and deletes what ALP indexed. `alp deep-research-setup` turns on the Mac apps you agree to
+  ingest. Upgrade: click **Connect** (or run `alp connect <id>`) on each of these you want to
+  keep using; what ALP already indexed stays and needs no re-indexing.
+- **Breaking (web UI):** "Data Sources" is now **Connectors** everywhere: the sidebar item,
+  the page, the agent's tab and the setup texts. The page moved from `/data-sources` to
+  `/connectors`, with no redirect. Upgrade: update bookmarks to `/connectors`.
+- Settings → API Keys is gone. Cloud keys live under Settings → Models → Cloud Providers, and
+  the Tavily key under Settings → Tools. Saved keys stay where they are; nothing to migrate.
+- Settings → About moved to the top of Get Started, as one centred header with the version, a
+  short description and the repository and changelog links. The desktop Get Started no longer
+  claims Ollama is running; it checks the server and shows how many models are on.
+- The model picker (⌘K) has two tabs, **Models** and **Download**. The Cloud tab and its key
+  fields are gone; **Manage Models…** opens Settings → Models.
+- Settings → Models → Inference source is now **Startup source**: the source and model ALP
+  starts with. **Restart Now** applies a change. A custom server source no longer has its own
+  address and key fields: it uses the ones its server type has under Local Models.
+- One embedder for memory, knowledge and research: every part of ALP embeds with
+  `[tools.storage] embedding_model` through Ollama at `[engine.ollama] host`, which a remote
+  Ollama now also serves. Vector search compares only passages the current model embedded;
+  the others are found by keyword until re-embedded.
+- **Breaking (Python API):** `alp.connectors.embeddings` keeps only `embed_text` and
+  `decode_embedding`; `OllamaEmbedder` and `default_embedder` are gone. Upgrade: import
+  `OllamaEmbedder`, `embedder_from_config` or `available_embedder` from
+  `alp.tools.storage.embeddings`, and pass `host=` where you passed `base_url=`.
+- **Breaking (Python API):** `alp.speech.tts.available_voices()` returns `VoiceInfo` objects
+  (`id`, `name`, `language`, `gender`) instead of strings. Upgrade: read `.id`.
+- **Breaking (`alp add`):** servers are saved to the file `[tools.mcp] servers` names
+  (`mcp-servers.json` in the ALP home directory, owner-only), which ALP reads; before, they
+  went to `~/.alp/mcp/<name>.json`, which nothing loaded. `--key` and `--args` are gone:
+  secrets come from `--env NAME` / `--token-env NAME` or a hidden prompt, and arguments follow
+  the name (`alp add filesystem ~/Documents`). The archived `slack`, `postgres`,
+  `puppeteer` and `google-maps` templates are gone, `brave-search` uses
+  `@brave/brave-search-mcp-server`, and `github` uses GitHub's hosted server. Templates pin
+  an exact version: the newest release in the major line the template was tested with that
+  is at least `update_min_age_days` old, or the tested release with `--offline` or when the
+  registry can't be reached. Upgrade: add each server again with `alp add`, then delete
+  `~/.alp/mcp/`.
+- ALP's own MCP server (`MCPServer`) advertises `tools.listChanged: false`: its tool set is
+  fixed, and it never sent the notification it promised.
+- **Breaking:** stdio MCP servers start with a minimal environment (`PATH`, `HOME`, locale,
+  temp directory, proxy and CA bundle variables) plus their configured `env`, instead of
+  ALP's whole environment. Upgrade: list the variables a server needs under its `env` (or
+  `alp add --env NAME`).
+- MCP HTTP connections no longer follow redirects, refuse responses over 8 MB, and report
+  missing, rejected or OAuth-only authentication with a clear error instead of a generic
+  failure. Tool calls are never retried automatically.
+- **Breaking (Python API):** `alp.mcp.loader.load_mcp_tools_from_config` is replaced by
+  `create_config_runtime` / `create_mcp_runtime`, which return an `McpRuntime` that owns the
+  connections (`config_tools()`, `agent_tools(agent)`, `close()`). `create_app` takes
+  `mcp_runtime=` and `bind_host=` instead of `mcp_tools=` and `mcp_clients=`;
+  `resolve_agent_tools` and `ResolvedAgentTools` lose `mcp_clients`; `ALPSystem` has
+  `mcp_runtime` instead of `_mcp_clients`; `StreamableHTTPTransport` and `StdioTransport`
+  take new keyword arguments. Upgrade: create a runtime with
+  `create_mcp_runtime(config, bind_host=...)` and close it when done.
+
+- **Breaking (`alp connect`):** it connects every connector the Connectors page can,
+  with options instead of credential files: `--email`, `--password-env`, `--host`, `--port`
+  and `--security` for mail, `--token-env` for tokens and API keys, `--location` for Weather
+  and `--path` for Obsidian and WhatsApp. Secrets come only from a hidden prompt or the named
+  environment variable. It checks credentials before saving them and exits with `1` when the
+  service refuses them and `2` when an option is missing or doesn't apply, instead of
+  printing the error and exiting `0`. GitHub notifications and Weather are now saved where
+  those connectors read them (`github.json`, and `weather.json` with `api_key` and
+  `location`). Upgrade: scripts that call `alp connect` should check its exit status.
+- Email (IMAP) now counts, syncs and deletes its own indexed mail instead of Gmail's:
+  disconnecting it used to delete Gmail's mail and leave its own. Upgrade: if you
+  disconnected Email (IMAP) before, call `POST /v1/connectors/imap/disconnect` once, or
+  connect and disconnect it on the Connectors page, to delete the mail it left behind.
+- **Breaking (Outlook / Microsoft 365):** the Outlook connector signs in with Microsoft
+  (OAuth 2.0, the delegated Microsoft Graph permission `Mail.ReadWrite` plus `offline_access`,
+  which lets agents draft, flag and move mail; ALP never sends mail) and
+  reads the inbox with Microsoft Graph delta queries, instead of IMAP with an app password,
+  which Microsoft has turned off for most work, school and Outlook.com accounts. After the
+  first sync, each sync fetches only new and changed mail. The Connectors card asks for the
+  Application (client) ID and client secret of an app you register in Azure and shows the
+  redirect URI to add to it; `alp connect outlook` opens the Microsoft sign-in (client
+  credentials from a prompt or `ALP_MICROSOFT_CLIENT_ID` / `ALP_MICROSOFT_CLIENT_SECRET`),
+  and `alp deep-research-setup` points to it instead of asking for an app password. Each
+  sign-in uses PKCE (RFC 7636, `S256`): the consent link carries a one-time code challenge,
+  and only the sign-in that opened it holds the verifier Microsoft needs to redeem the code,
+  so a pasted authorization code is refused. ALP refreshes the access token; when Microsoft
+  refuses the refresh token, the sync fails with "Outlook / Microsoft 365 refused the stored
+  refresh token: it has expired or was revoked. Disconnect Outlook / Microsoft 365 and
+  connect it again." Outlook's mail count and **Disconnect** now cover Outlook's own mail;
+  the IMAP version counted and deleted Gmail's and left its own.
+  The Outlook source connects to `graph.microsoft.com` and `login.microsoftonline.com`
+  instead of `outlook.office365.com`, and Email (IMAP) no longer picks
+  `outlook.office365.com` for Outlook.com, Hotmail and Live addresses: without a host you
+  enter, it refuses them and points to the Outlook source. In Python, `OutlookConnector` no
+  longer extends `GmailIMAPConnector` and takes only `credentials_path=`, and its
+  `auth_url()` and `handle_callback()` refuse with a pointer to those two sign-ins.
+  Upgrade: disconnect Outlook on the Connectors page (or
+  `POST /v1/connectors/outlook/disconnect`), which deletes the saved app password and the
+  mail indexed over IMAP, including mail an earlier Outlook disconnect left behind; register
+  an app as described in
+  [Outlook / Microsoft 365](https://github.com/devsolux/alp/wiki/User-Guide-Channels-And-Connectors#outlook--microsoft-365);
+  then connect Outlook again. If you connected an Outlook.com, Hotmail or Live address as
+  Email (IMAP), disconnect it there and connect it as Outlook.
+
+- **Breaking (Google sources):** Gmail (with Google OAuth), Google Drive, Google Calendar and
+  Google Tasks read through Google's Workspace MCP servers (`gmailmcp.googleapis.com`,
+  `drivemcp.googleapis.com`, `calendarmcp.googleapis.com`, `tasksmcp.googleapis.com`, the
+  `/mcp/v1self` endpoint, which never stops a sync to ask a question) instead of the Gmail,
+  Drive, Calendar and Tasks REST APIs. Google Contacts stays on the People API, because the
+  People MCP server can only search contacts. The Gmail messaging channel stays on the Gmail
+  REST API, because the Gmail MCP server sends mail only after the user approves each
+  message.
+  - The Google sign-in asks for the scopes of the agent tools and no longer for full
+    Calendar access: `gmail.readonly`, `gmail.compose`, `gmail.modify`; `drive.readonly`,
+    `drive.file`; `documents`, `spreadsheets`, `presentations` and their `.readonly` scopes;
+    `calendar.calendarlist.readonly`, `calendar.events.freebusy`,
+    `calendar.events.readonly`, `calendar.events`; `chat.spaces.readonly`,
+    `chat.memberships.readonly`, `chat.messages.readonly`, `chat.users.readstate`,
+    `chat.users.spacesettings`; `tasks.readonly`, `tasks`; `contacts.readonly`,
+    `directory.readonly`. One sign-in connects nine sources.
+  - Gmail reads whole threads and skips Spam and Trash; Trash and Archive (the proactive
+    agent) use `trash_message` and `unlabel_message`.
+  - Google Drive indexes the text of PDFs and Office files too, not only Docs, Sheets and
+    Slides, and indexes a file it can't read by its title, type and owner. After the first
+    sync it asks only for files modified since the last one. A file Google fails to read is
+    skipped and keeps its earlier text.
+  - Google Calendar lists events with recurring events expanded and answers invitations with
+    `respond_to_event`.
+  - Google Tasks indexes open and completed tasks with their list, schedule and deadline.
+  - A 401 renews the access token once. A 401 after that, a 403 and a 429 the retries can't
+    outlast end the sync with a message that says what to change: select **Use this client
+    for an AI-powered agent** on the OAuth client, or enable the product's API and MCP API.
+  - The Google cards and `alp connect` describe the new setup: a **Web application** OAuth
+    client with that option selected, and the MCP APIs enabled. See
+    [Google sign-in](https://github.com/devsolux/alp/wiki/User-Guide-Channels-And-Connectors#google-sign-in).
+
+  Upgrade:
+  1. In the Google Cloud project of your OAuth client, enable the Gmail MCP API, Drive MCP
+     API, Calendar MCP API and Tasks MCP API next to the product APIs, and for the new
+     sources the Google Chat, Docs, Sheets and Slides APIs with their MCP APIs
+     (`chatmcp`, `docsmcp`, `sheetsmcp`, `slidesmcp`).
+  2. Open the OAuth client, select **Use this client for an AI-powered agent** and save. If
+     Google doesn't let you change it on that client, or the client is of type Desktop app,
+     create a Web application client with it selected and add the redirect URIs from the
+     guide.
+  3. Disconnect every Google source on the Connectors page and connect it again, so the
+     sign-in grants the new scopes; until then, agent tools that need them answer 403. This
+     re-indexes Drive with the new file types and deletes Google Tasks rows indexed as
+     `gtasks-<id>`; tasks are now `google_tasks:<id>`, with the MCP server's task ids. The
+     same sign-in connects Google Chat, Docs, Sheets and Slides.
+- **Breaking (OAuth redirect URIs):** sign-in from the Connectors page returns to one
+  callback per provider, `<server>/v1/connectors/oauth/<provider>/callback` (`google`,
+  `microsoft`, `spotify`, `strava`), instead of one per card
+  (`<server>/v1/connectors/<id>/oauth/callback`, now gone). All nine Google cards show and
+  send the same redirect URI, so an OAuth client registered from one Google card also works
+  when you connect from another; before, that ended in `redirect_uri_mismatch`. The sign-in's
+  single-use `state` still authenticates the callback and records which card started it.
+  `GET /v1/connectors/{id}` reports the new address as `oauth_setup.redirect_uri`.
+  Upgrade: replace the old `…/v1/connectors/<id>/oauth/callback` redirect URIs with the one
+  the card now shows: in your Google OAuth client
+  (`http://127.0.0.1:8000/v1/connectors/oauth/google/callback`, for example), the Azure app
+  registration for Outlook (`…/oauth/microsoft/callback`) and the Spotify app
+  (`…/oauth/spotify/callback`). Strava checks only the callback domain. Connected sources keep
+  working; the new address is needed the next time you connect.
+- **Breaking (Python API):** `GmailConnector.sync()` takes `unread_only=True` instead of
+  `query_extra="is:unread"`. `alp.connectors.google_auth` keeps `exchange_google_code`
+  and adds `google_connected`, `google_auth_url` and `refresh_google_token`;
+  `GoogleAuthError`, `current_access_token`, `refresh_access_token` and `call_with_refresh`
+  are gone. Upgrade: call Google APIs through `alp.connectors.oauth.call_with_token_refresh`
+  with `refresh_fn=refresh_google_token`, or through
+  `alp.connectors.google_mcp.GoogleMcpSession`. The HTML-to-text helper of Gmail and Outlook
+  moved to `alp.connectors.html_text.html_to_text`.
+
+### Removed
+
+- **PyPI publishing.** Releases ship from GitHub only: a `v*` tag deploys the docs site with
+  `install.sh` and builds the desktop edge release. `pypi-publish.yml` and
+  `make github-release-dry-run` are gone, and `autotag.yml` no longer starts a PyPI upload.
+- **Breaking (HTTP API):** `GET /v1/agents`, `POST /v1/agents`, `DELETE /v1/agents/{id}` and
+  `POST /v1/agents/{id}/message`, which spawned and messaged short-lived agents. Upgrade: use
+  managed agents (`/v1/managed-agents`) or teams.
+- **Breaking:** the `agent_spawn`, `agent_send`, `agent_list` and `agent_kill` tools
+  (`alp.tools.agent_tools`). Upgrade: remove them from agents' tool lists and `[tools]
+  enabled`; manage agents with `alp agents`, the Agents page or the operator's control tools.
+- `alp.server.stream_bridge`. Streams carry run events through `alp.server.runs`.
+- **Breaking:** the `[skills]` keys `index_repo`, `index_dir` and `sandbox_dangerous`. Nothing
+  read them: skills come from `[[skills.sources]]`, and the check for dangerous capabilities
+  always runs. The skill index module (`alp.skills.index`) and the `indexed` trust tier, which
+  only that index could grant, are gone too. Upgrade: delete the three keys from
+  `config.toml` (ALP warns about keys it doesn't know).
+- **Breaking:** the `[skills]` keys `auto_discover`, `auto_sync`, `nudge_interval` and
+  `max_depth`, the `[[skills.sources]]` key `auto_update`, and the data-boundary scan's
+  `skills-auto-sync-enabled` finding. Nothing read them: skills change only when you install,
+  sync, write or remove them. Upgrade: delete the keys from `config.toml`.
+- **Breaking (Python API):** skill APIs that nothing in ALP called, or whose options did
+  nothing:
+  - `alp.skills.discover_skills`, `to_skill_manifests`, and `SkillManager.discover()`,
+    `find_installed_paths()`, `remove()` and `discover_from_traces()`
+  - the `verify_signature`, `public_key` and `scan_for_injection` options of `load_skill`,
+    `SkillManifest.signature` and `SkillManifest.manifest_bytes()`
+  - `compute_capability_union`, `validate_capabilities` and
+    `SkillExecutor(allowed_capabilities=...)`
+  - the `capability_policy` argument of `SkillManager`
+
+  `SkillOptimizer.optimize()` takes the installed skill names instead of a `SkillManager`.
+  Upgrade: build a manager with `skill_manager_for(packages, bus, overlay_dir=...)` or
+  `SkillManager(bus, manifests, overlay_dir=...)`; list and remove packages with
+  `SkillPackageService.list()` and `.remove()`; find skills in traces with `alp skill
+  discover` or `SkillDiscovery`; pass `installed_skill_names(config)` to the optimizer; and
+  give the capability policy to the `ToolExecutor` that runs the skill tools, which checks a
+  skill's declared capabilities and every tool it calls.
+- `GET /v1/memory/config`. Upgrade: read the memory context settings from `GET /v1/settings`
+  and the backend from `GET /v1/memory/stats`, which answers `503` with the cause when memory
+  can't start.
+- The executor's fallback that offered every MCP tool to an agent whose toolkit came up empty.
+  An agent now gets exactly the MCP tools it is granted.
+- The tool specs the Google connectors listed but nothing implemented: `gmail_search_emails`,
+  `gmail_get_thread`, `gmail_list_unread`, `gdrive_search_files`, `gdrive_get_document`,
+  `gdrive_list_recent`, `calendar_get_events_today`, `calendar_search_events`,
+  `calendar_next_meeting`, `contacts_find` and `contacts_get_info`. The Google agent tools
+  replace them.
+- `alp.connectors.oauth.resolve_google_credentials`: each Google connector reads only its own
+  token file.
+- **Breaking:** the `calendar_upcoming` and `calendar_search` tools
+  (`alp.tools.apple_calendar`). Agents get `apple_calendar_upcoming` and
+  `apple_calendar_search` while Apple Calendar is connected. Upgrade: remove
+  `calendar_upcoming` and `calendar_search` from any agent's tool list in your config.
+- **Breaking (Python API and HTTP API):** `BaseConnector.mcp_tools()` and the `mcp_tools`
+  field of `GET /v1/connectors/{id}`. The specs listed tools nothing ran
+  (`slack_search_messages`, `notion_get_page`, `dropbox_get_file`, `outlook_list_unread`,
+  `granola_get_note`, `imessage_search_messages`, `whatsapp_get_chat` and others). Upgrade:
+  implement `agent_tools()`, which returns runnable `ConnectorTool`s, and read the `tools`
+  list (`name`, `description`, `writes`) and `syncs` from the detail endpoint.
+
+### Fixed
+
+- The desktop installation guide now reflects first-run setup and how the app starts ALP.
+- The empty chat's greeting follows the time of day: "Good morning" from 5:00, "Good
+  afternoon" from 12:00 and "Good evening" from 18:00 until 5:00. It said "Good morning"
+  after midnight, and it changed only when the chat redrew; now it changes at the boundary
+  and when the window comes back into view.
+- Importing a skill translates Claude Code tool names only into tools ALP has: `Edit` and
+  `MultiEdit` become `apply_patch`, `Glob` and `Grep` become `shell_exec`, and `WebFetch`
+  becomes `http_request` (it was `web_search`). `Task` and `NotebookEdit` stay as written and
+  show up in the skill's `missing_tools`. They used to become `file_edit`, `file_glob`,
+  `file_grep`, `delegate_agent` and `notebook_edit`, which don't exist.
+- A skill whose folder holds more than its definition (`references/`, `scripts/`, `assets/`)
+  names that folder when it runs, so the agent can open the files its instructions link to.
+- `alp skill sync` says why it skipped a skill, not only when the skill needs
+  `--yes-dangerous`.
+- `alp skill bench` runs its skill conditions with every installed skill package (or the
+  `active_skills` you set), not with whatever `[skills] active` selects, which could be
+  nothing. A run no longer changes the configuration other code in the same process reads.
+- `alp skill optimize` and `[learning.skills] auto_optimize` optimize only installed skills.
+  A skill name found in traces but not installed is reported as `not_installed`, and never
+  names an overlay file.
+- `alp skill discover` saves each skill it finds as a `local:` package, which `alp skill
+  list` shows and agents can be assigned.
+- `alp skill show-overlay` reads the overlay folder `[learning.skills] overlay_dir` names,
+  the one the optimizer writes to.
+- A Google source whose refresh token Google refuses now asks you to disconnect it and
+  connect it again, like the other OAuth sources, instead of failing with "Google token
+  refresh failed". Google Contacts no longer finishes an empty sync without a stored token.
+- The Google Drive, Calendar and Contacts cards asked for a "Desktop app" OAuth client, and
+  the Drive card showed a sample callback address; all Google cards now give the same setup.
+- Connector syncs no longer break when the last sync time and a source's dates are in
+  different time zones. News / RSS raised `TypeError` on every incremental sync, GitHub
+  notifications sent an invalid `since`, and Obsidian, WhatsApp and Apple Music failed when the
+  morning digest asked for recent items. Google Calendar, Granola, Notion and Apple Health no
+  longer shift their sync window by your UTC offset.
+- Connector syncs now save the position a connector reports. An interrupted sync resumes from
+  the last stored page instead of starting over, and Dropbox fetches only what changed since
+  its last sync. A saved position the service no longer accepts is dropped after one failed
+  sync, so the next sync starts over. Google Calendar no longer reuses one calendar's page
+  token for the others.
+- An agent's **Connectors** tab stopped after you entered an OAuth app's client ID and
+  secret: Google Drive, Google Calendar, Google Contacts and Outlook never opened the
+  provider's sign-in page and stayed unconnected. The tab now opens the sign-in page, as the
+  **Connectors** page does, says so while it waits, and shows the source as connected once
+  you approve access.
+- The Slack connector guide asked for a bot token (`xoxb-`), which the connector rejects; it
+  now explains the user token (`xoxp-`) and its scopes. The connector guides point to the
+  **Connectors** page instead of the old Channels tab, and Email (IMAP), Apple Calendar and
+  Apple Contacts have setup sections.
+- A mail sync (Gmail with an app password, Email (IMAP)) whose sign-in the server rejected
+  finished as if nothing were new. It now fails with "The … server rejected the
+  sign-in. Disconnect … and connect it again." A server that won't list the Inbox, or a
+  reconnect that fails mid-sync, also fails the sync instead of reporting it complete, and a
+  network or DNS error no longer marks the mailbox disconnected.
+- A Dropbox download that hit a rate limit, a server error or a network error replaced the
+  file's indexed text with its name. The sync now fails and keeps the text; only a file
+  Dropbox can't serve is indexed by name. An expired pasted Dropbox token asks you to
+  reconnect instead of indexing every file as a placeholder.
+- Strava and Spotify refresh expired access tokens (Strava never called its refresh and
+  Spotify had none), and a refused refresh asks you to reconnect. Strava read only the first
+  50 activities since the last sync and shifted activity times by the athlete's UTC offset;
+  it now reads every page and uses the UTC start time.
+- The Connectors page could stall the whole server: listing sources, their details and sync
+  status, connecting, disconnecting and the OAuth callback ran blocking work (Apple Music's
+  status check, keychain reads, credential checks over the network) on the event loop. A
+  "reconnect" message is now shown as written instead of a generic "Authentication failed".
+- The Obsidian vault and the WhatsApp export folder are saved
+  (`~/.alp/connectors/obsidian.json` and `whatsapp.json`, owner-only) and survive a restart.
+  The WhatsApp card asked for Meta Cloud API credentials, so WhatsApp could not be connected
+  from the app; it now asks for the folder of chat exports. WhatsApp message times are read
+  in this computer's time zone instead of as UTC.
+- WhatsApp read only the 12-hour Android export layout (`1/15/24, 10:30 AM - Alice: Hi`), so
+  iPhone exports (`[15/01/2024, 10:30:00] Alice: Hi`), 24-hour exports and dotted dates
+  (`15.01.24, 10:30`) came out empty. It now reads all of them, including the invisible marks
+  iPhone adds and the narrow space before AM/PM, and skips WhatsApp's own notices instead of
+  gluing them to the message above. The day/month order is chosen once per chat instead of
+  per line, which had mixed the two within one chat. To index the chats that came out empty,
+  disconnect WhatsApp and connect it again with the same folder: a plain sync skips chats
+  with no message since the last sync.
+- An Obsidian note's frontmatter could replace the `source` and `url` of its search results.
+  Connector metadata now never overwrites those fields. The Obsidian card says which files are
+  indexed (`.md`, `.markdown`, `.txt`, hidden folders skipped) and how to copy a path in
+  Finder.
+- OAuth setup on the Connectors page shows the redirect URI to register for this server; the
+  Spotify hint named the CLI's `127.0.0.1:8888` callback. Apple Calendar has its own card, and
+  the agent's Connectors tab uses the same icons as the Connectors page.
+- `alp deep-research-setup` showed tokens and app passwords as you typed them, asked Slack for
+  a bot token the connector refuses, and stopped with a traceback when a credential was
+  refused. It now hides secrets, asks for the email address separately and for a Slack user
+  token (`xoxp-`), and offers the list again after a refusal.
+- Depending on import order, the weather, digest and knowledge tools (`get_weather`,
+  `digest_collect`, `knowledge_search`, `knowledge_sql`, `scan_chunks`) could silently fail to
+  register.
+- `handle_callback` of Gmail, Google Drive, Google Calendar and Google Contacts saved the
+  authorization code as the access token, so the source showed connected with a token Google
+  refuses; it now exchanges the code for tokens. Google Tasks had no `handle_callback` and
+  refused a pasted code with "does not use OAuth"; it now exchanges it the same way. Drive,
+  Calendar and Contacts no longer take a `client_id:client_secret` pair there; the
+  Connectors page and `POST /v1/connectors/{id}/connect` still do. Their `auth_url()` and the
+  code exchange now both use `http://127.0.0.1:8789/callback`; before, the consent URL named
+  `http://localhost:8789/callback` and Google refused the exchange with
+  `redirect_uri_mismatch`. Upgrade: if you registered the `localhost` address as the docs
+  said, add `http://127.0.0.1:8789/callback` to your Google OAuth client.
+- `alp connect --disconnect` deleted only the credentials: the indexed content stayed
+  searchable and the sync position made a later connect resume where the old one stopped. It
+  now runs the same purge as **Disconnect** on the Connectors page, keeps a source another
+  connected connection shares (Gmail's two), and exits with `1` when the source is unknown or
+  a step fails instead of printing the error and exiting `0`. Upgrade: to delete what an
+  earlier CLI disconnect left behind, run `alp connect --disconnect <source>` again or connect
+  and disconnect the source on the Connectors page.
+- Notion and Dropbox saved a pasted secret or token without checking it, so a mistyped or
+  expired one showed as connected until the first sync failed. Connecting now checks it with
+  one request (Notion `GET /v1/users/me`, Dropbox `users/get_current_account`), shows why it
+  was refused without repeating it, and keeps the saved one.
+- `POST /v1/connectors/notion/connect` with the secret in `token` (instead of `code`) kept it
+  in memory only: unchecked, and gone after a restart. The endpoint no longer sets a
+  connector's private fields; every pasted credential goes through the connector's own check
+  and is saved, and a connector without a connect route answers `400`.
+- The `dense`, `faiss` and `hybrid` memory backends failed to start from `alp serve` and other
+  entry points, which passed them arguments they don't take. One factory
+  (`alp.tools.storage.factory.create_memory_backend`) now builds memory backends everywhere,
+  with the configured embedder.
+- Changing the voice engine while ALP was still starting the previous one could keep the old
+  engine; an empty `voice_id` now uses the engine's default voice.
+- Discovery, `alp doctor` and `alp serve` ignored `host` under `[engine.lmstudio]`,
+  `[engine.vllm]` and the other hosted engines and always used the default address.
+- `alp gui` opened the web UI before the API server answered, so the Vite dev server logged
+  `http proxy error` until it did. It now waits for the server, reports a server that stopped,
+  and the dev proxy answers `503` with a short JSON reason and logs one line per outage
+  instead of a stack trace per request. The proxy targets `127.0.0.1`, so `localhost`
+  resolving to `::1` no longer breaks it.
+- `[tools.mcp] servers` entries ignored `env` for stdio servers; it now applies, and `cwd` sets
+  the working directory.
+- `alp ask` never closed its MCP connections, and `alp chat` leaked them when tool discovery
+  failed. Closing a stdio MCP server now also closes its output pipes.
+- An agent archived by setting its status (not only through delete) could still use its MCP
+  servers. An archived agent now uses no MCP server or connector, and keeps its grants.
+- Slack syncs failed silently. A failed `auth.test` let a sync go on with an empty workspace
+  name, which re-keyed and duplicated every message; a refused token or channel list ended as
+  a successful sync of 0 messages; and an HTTP error skipped a channel. Each now fails the
+  sync with the reason. A channel the token lacks a scope for is skipped and the sync then
+  fails naming the scope. Member names are read past the first page, and each sync after the
+  first reads only messages posted since the last one (the digest too).
+- Notion indexed only the first 100 blocks of a long page; it now reads them all and waits
+  out rate limits (HTTP 429). A missing or refused secret fails the sync and asks you to
+  reconnect instead of syncing nothing.
+- GitHub notifications synced only the first 50 notifications and linked to `api.github.com`;
+  it now reads every page and links to the page on github.com. Requests name GitHub API
+  version `2022-11-28`. The docs asked for a fine-grained token, which GitHub's notifications
+  API refuses; they now ask for a classic token with the `notifications` scope.
+- Dropbox downloaded text files of any size whole; files over 2 MB are now indexed by name.
+  A token without a permission the sync needs names that permission instead of saying the
+  token expired.
+- Granola listed its first page forever when the API reported more notes without a new
+  cursor; the sync now fails instead.
+- An Obsidian note deleted during a sync failed the whole sync; it is now skipped.
+- Apple Calendar, Contacts, Notes and iMessage synced nothing, without saying why, when macOS
+  refused access (no Full Disk Access); they now fail with the reason. A sync time without a
+  time zone is read as local time. Apple Calendar's search treated `%` and `_` as wildcards.
+- iMessage lost the text of messages macOS stores only in their formatted form
+  (`attributedBody`). Upgrade (optional): disconnect and connect iMessage to index them.
+- Apple Music ran a script for up to 10 seconds whenever its connection state was shown,
+  found the library only on English Macs, and a sync while Music was closed reported success
+  with nothing; it now checks a file, finds the library by kind and fails with a message.
+- Apple Health opened the Health database read-write; it now opens it read-only, groups days
+  in this Mac's time zone and stores times with a time zone. Upgrade (optional): disconnect
+  and connect Apple Health to re-index its days.
+- Apple Contacts failed to report whether it was connected when macOS refused access to its
+  accounts folder (no Full Disk Access).
+- In processes that imported ALP's MCP client first, as the CLI does, no Google connector
+  was registered: `alp connect` and `alp connect --list` did not know Gmail, Drive or the
+  other Google sources. They now register in every process.
+- The morning digest never showed a Slack message's channel, and showed the current weather
+  as "?°F".
+- Gmail (app password) and Email (IMAP) ignored the last sync time, so every sync and the
+  morning digest read the whole Inbox and the digest showed old mail. Each sync after the
+  first now reads only mail that arrived since the last one. Bodies in other character sets
+  than UTF-8 came out garbled, HTML-only mail kept its markup, and a text attachment could be
+  taken for the body. A mailbox replaced during a sync (new UIDVALIDITY) ended the sync as a
+  success; it now fails. Participants are the sender's and recipients' addresses, and the
+  thread is the thread's first message. Email (IMAP) also detects MSN and country
+  Outlook.com, Hotmail and Live domains (`hotmail.co.uk`, `outlook.de` and so on) and refuses
+  `outlook.office365.com` and `imap-mail.outlook.com` as the host. Upgrade (optional): to
+  re-index mail synced before, disconnect and connect Gmail (app password) or Email (IMAP).
+- News / RSS skipped a failing feed without a word, reported success when every feed failed,
+  stopped the whole sync on a feed that wasn't XML, kept HTML in summaries and took an Atom
+  feed's first link, often its `self` link. A failing feed is now named in the status, and
+  the sync fails only when every feed does.
+- Oura read only the first page of each kind of data, kept one sleep period per day (a nap
+  replaced the night), could miss today's data, and a revoked token did not ask you to
+  reconnect.
+- Spotify stopped on a removed track or an artist without a name. Hacker News, Weather,
+  Spotify and Oura stored times without a time zone. Strava results link to the activity.
+- A Google source you disconnected showed as connected again in a new session (after a
+  restart, in `alp connect --list`), because it fell back to the token in the shared
+  `google.json`. Each Google source now reads only its own token, so disconnecting one leaves
+  the others connected and the disconnected one stays disconnected.
+
+### Security
+
+- Server:
+  - Without an API key, the server answers only requests addressed to `localhost`, a
+    `*.localhost` name or a loopback IP (`400 Invalid Host header`), and refuses requests and
+    WebSocket handshakes whose `Origin` is neither local nor listed in `[server].cors_origins`
+    or `ALP_CORS_ORIGINS` (`403`, or close code 1008). This blocks cross-site requests, DNS
+    rebinding and cross-site WebSocket hijacking. Routes under `/webhooks/` skip the Host
+    check; set `ALP_API_KEY` to reach the server under another name.
+  - Binding any non-loopback address, including `alp serve --host ""`, requires an API key.
+  - OAuth connector sign-in starts with `POST /v1/connectors/{id}/oauth/start`, which returns
+    `{"auth_url": ...}`. The URL carries a single-use `state` that expires after 10 minutes,
+    and the callback rejects any other value. The callback is the only `/v1` route open
+    without the API key, and it escapes the provider's `error` value and exception text. The
+    desktop app opens the consent page in the system browser.
+  - The Gemini API key is sent in the `x-goog-api-key` header, not in the URL, so HTTP error
+    messages do not contain it.
+  - `POST /api/digest/schedule` accepts only a valid cron expression.
+  - Approve and deny return `409` unless the action is still pending.
+  - Webhooks check the channel secret before parsing the body, compare secrets as bytes and
+    answer `400` to malformed payloads.
+- Tools:
+  - `http_request` sends header values as written, with no `$VAR` expansion from the process
+    environment. It checks every redirect hop for SSRF, including on the Rust side, and drops
+    `Authorization` and `Cookie` headers when a redirect changes origin.
+  - The browser tools refuse a redirect that lands on a private host.
+  - `code_interpreter` and `repl` share the same code checks and block escapes through module
+    members and frame or generator attributes. `repl` does not import `operator`, `string`,
+    `typing`, `functools`, `enum`, `dataclasses` or dotted modules, and has no `getattr`,
+    `setattr`, `vars` or `globals` builtins.
+  - `skill_manage` rejects names with path separators.
+  - `git_log` accepts only a positive integer `count`.
+  - `memory_index` refuses sensitive files named directly or through a symlink.
+  - Read-only `db_query` rejects a query that has more than one statement.
+  - Template and workflow expressions cap `**` and repetition and refuse `%` formatting.
+  - The SSRF blocklist matches metadata host names that end in a dot.
+  - The scheduler validates its input: a `once` value with a UTC offset is converted to UTC,
+    one without an offset is read as UTC, and an invalid value, or an `interval` that is not a
+    positive finite number, is rejected.
+- Command line:
+  - `alp connect` writes tokens owner-only (0600).
+  - `alp vault` stops with an error if the vault cannot be decrypted.
+  - `alp auth create-key` and `revoke-key` change only `[server.auth] api_key` and write the
+    config owner-only.
+- Config: an explicit `[server]` field, such as `host`, overrides the security profile.
+- Desktop app. The webview is treated as untrusted: script injected through rendered model
+  output cannot start processes or reach remote hosts.
+  - The `default` capability (window `main`) has no `shell` execute, spawn, stdin or kill
+    permission, no `updater:`, `global-shortcut:` or `autostart:` permission, and only
+    `process:allow-restart`. `shell` open accepts `https:` URLs only. The app starts Ollama and
+    `alp serve` from Rust.
+  - The content security policy allows `connect-src` to `'self'`, Tauri IPC, and `localhost`
+    and `127.0.0.1` over `http:` and `ws:`, and to no remote host. `script-src` has no
+    `'unsafe-inline'`; `object-src 'none'`, `base-uri 'self'` and `form-action 'self'` are set.
+  - Commands that call the ALP server accept only an `http://` URL on `localhost` or
+    `127.0.0.1`, with no credentials, query or fragment, and follow redirects only while the
+    target stays local. `transcribe_audio` limits recording size, file names, hotwords and
+    language codes; `fetch_traces` caps `limit` at 500. `set_inference_source`,
+    `save_cloud_key` and the Ollama model commands validate their arguments.
+  - The setup checks `detect_ollama`, `check_inference_endpoint` and `check_cloud_key` run in
+    Rust, validate their arguments, follow no redirects, cap what they read and never return or
+    log a key. The cloud-key reload does not follow redirects.
+  - Cloud API keys are kept in the platform's credential store (`keyring` 4); commands report
+    whether a key is present, never its value.
+  - Stopping, resetting or quitting the app stops the whole backend process group.
+  - **Updates are stable releases only.** The app installs a `desktop-vX.Y.Z` release newer
+    than itself, never an edge or dev build, an older version or the same one. The rule is
+    enforced in Rust whatever the update manifest says. The webview calls `check_for_update`
+    and `install_update`, which take no endpoint, proxy, target or header. Only `desktop-v*`
+    builds are signed for the updater. See [Desktop Auto-Update](https://github.com/devsolux/alp/wiki/Desktop-Auto-Update).
+- Web UI: links in answers open in a new tab, or in the system browser in the desktop app. The
+  desktop app opens only `https` links.
+- Desktop releases:
+  - Every download is signed. Each platform signs natively when its secrets are set (Apple
+    Developer ID with notarization, Windows Authenticode from `WINDOWS_CERTIFICATE`). Every
+    other download, and the Linux packages always, gets a keyless Sigstore cosign bundle
+    (`<file>.sigstore.json`); a macOS build without the Apple secrets is ad-hoc signed and gets
+    a bundle. See Downloads → Verify a download.
+  - The workflow verifies each native signature after the build (`codesign`, `stapler`,
+    `spctl`, `Get-AuthenticodeSignature`) and each bundle before upload.
+  - A stable release without `TAURI_SIGNING_PRIVATE_KEY` stops before the build.
+  - The release jobs have time limits, and the Rust toolchain comes from `rust-toolchain.toml`
+    through the runner's rustup.
+- The desktop webview gets one new permission, `allow-save-text-file`, for the
+  `save_text_file` command. The webview passes only a file name and the text: the person
+  picks the folder in the native Save dialog, which also asks before replacing a file, and
+  cancelling writes nothing. The command refuses a name with a path, a leading dot, control,
+  reserved or bidirectional characters, more than 120 characters or an extension other than
+  `.toml`, and text over 1 MiB. The webview still has no file system permission and no Save
+  dialog of its own.
+- **An API key can't approve.** Approving a guarded call takes an operator session, and a
+  run's request can be decided only by the operator who started the run. The launcher's
+  `ALP_OPERATOR_TOKEN` must be at least 24 characters and is removed from the server's
+  environment once read, so no shell tool or MCP server inherits it. After 10 wrong
+  credentials in a minute, exchanges are refused until the minute has passed.
+- Approvals are bound to the call's argument digest and the tool's revision (its name,
+  description, parameters, capabilities and server), and the capability policy, effect and
+  grant are checked again after the decision. An approved request is claimed once,
+  atomically, before it runs. ALP stores a redacted preview of the arguments and their
+  digest, never the arguments, and the audit log holds neither.
+- MCP tool calls count as writes and ask first whatever the server's `readOnlyHint` says.
+- Control tools are offered only on a loopback-bound server, to runs an operator session
+  started, and never to a run another run started. Called anywhere else, they refuse with
+  `control_disabled`.
+- The desktop app sends its operator credential only to its own server: when the web UI's
+  API base has the same scheme, host and port as the server the app started. Pointed at
+  another server, even another port on this computer, the app doesn't sign in on its own.
+- **Breaking:** the install check for dangerous skill capabilities looked for
+  `shell:execute`, `network:listen` and `filesystem:write`, labels no ALP tool uses, so a
+  skill asking for `code:execute` or `file:write` installed without confirmation. Installing
+  an unreviewed skill that asks for `code:execute`, `file:write` or `system:admin` now needs
+  `--yes-dangerous`, and a skill that names a capability ALP doesn't define is refused.
+  Upgrade: change `required_capabilities` in your own skills to ALP's labels (see
+  [Skills](https://github.com/devsolux/alp/wiki/User-Guide-Skills#capability-enforcement)).
+- The desktop webview may now save five more fixed keychain entries, the optional keys of the
+  OpenAI-compatible servers: `LMSTUDIO_API_KEY`, `VLLM_API_KEY`, `SGLANG_API_KEY`,
+  `LLAMACPP_API_KEY` and `MLX_API_KEY`. `set_server_host` accepts only those five engines and
+  an `http`/`https` address without credentials, query or fragment. No capability or CSP
+  changed.
+- The desktop webview may also save three speech keys in the keychain: `DEEPGRAM_API_KEY`,
+  `CARTESIA_API_KEY` and `ELEVENLABS_API_KEY`. Like the others, they are fixed names the shell
+  checks, and the webview can't read them back. No capability or CSP changed.
+- MCP server tokens, environment values and URL query strings (which often carry API keys)
+  set in the UI are stored owner-only in `~/.alp/mcp-secrets.json`, referenced from
+  `agents.db`, and never returned by the API, logged, traced or shown to a model. Server URLs
+  are listed with query values masked (`?api_key=***`), and config-file servers with origin
+  and program name only.
+- On a network-reachable `alp serve` the MCP Server page can't start programs or reach
+  private, loopback, link-local or metadata addresses (`[tools.mcp] management`).
+- Desktop app commands are deny-by-default. `build.rs` declares every command to Tauri's ACL,
+  and the `default` capability (window `main`) grants each one by name (`allow-<command>`),
+  so a window or webview without that capability can call none of them. Before, any local
+  webview could call every command. The new `operator_bootstrap` command is granted to `main`
+  only and checks the caller's label in Rust too. It returns the operator credential only
+  while the server the app started is running and ready, and `null` when the app is attached
+  to a server it didn't start. No CSP changed.

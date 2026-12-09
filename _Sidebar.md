@@ -1,5 +1,8 @@
 **[Home](https://github.com/devsolux/alp/wiki/Home)**
 
+- [Overview](https://github.com/devsolux/alp/wiki/Overview)
+- [Changelog](https://github.com/devsolux/alp/wiki/Changelog)
+
 <details>
 <summary>ALP</summary>
 

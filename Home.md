@@ -1,196 +1,273 @@
 # ALP
 
-Local-first AI agents. ALP runs agents on your own hardware and calls a cloud model only when you configure one.
+![ALP: local-first AI agents](https://raw.githubusercontent.com/wiki/devsolux/alp/assets/banner.png)
 
-![The ALP app: the sidebar, a new chat and the System panel](https://raw.githubusercontent.com/wiki/devsolux/alp/assets/screenshots/chat-light.png)
+**Local-first AI agents.** ALP runs agents on your own hardware by default and calls a cloud
+model only when you configure one. It bundles the pieces an on-device agent needs: inference
+engines, agents, tools, memory, skills, messaging channels, evaluations that measure energy,
+latency and tokens next to accuracy, and a learning loop that improves from your own traces.
 
-[Dark theme screenshot](https://raw.githubusercontent.com/wiki/devsolux/alp/assets/screenshots/chat-dark.png)
+[Documentation](https://devsolux.github.io/alp/) ·
+[Installation](https://devsolux.github.io/alp/getting-started/installation/) ·
+[Changelog](https://github.com/devsolux/alp/wiki/Changelog) ·
+[Contributing](https://github.com/devsolux/alp/blob/main/CONTRIBUTING.md)
 
+![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-blue)
+![Python 3.13 | 3.14](https://img.shields.io/badge/python-3.13%20%7C%203.14-blue)
+![Rust 1.100](https://img.shields.io/badge/rust-1.100-orange)
+![Node.js 24+](https://img.shields.io/badge/node.js-24%2B-green)
+![License Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green)
 
--    **See what people use it for**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/devsolux/alp/assets/screenshots/chat-dark.png">
+  <img src="https://raw.githubusercontent.com/wiki/devsolux/alp/assets/screenshots/chat-light.png" alt="The ALP app: the sidebar with the model in use and the main sections, a new chat that greets you, and the System panel with session tokens and device power">
+</picture>
 
-    ---
+**The app speaks your language:** 🇬🇧 English · 🇹🇷 Türkçe · 🇩🇪 Deutsch · 🇫🇷 Français ·
+🇮🇹 Italiano · 🇳🇱 Nederlands · 🇷🇺 Русский · 🇸🇦 العربية
 
-    A gallery of real setups — morning briefs that summarize your overnight Slack and email, a Discord companion that knows your calendar, a code reviewer that works at 30,000 feet. Outcome-first, with links to the docs that explain how to build each one.
+## What you get
 
-    [Browse the Showcase](https://github.com/devsolux/alp/wiki/Showcase)
+- **Local inference first.** Ollama, vLLM, SGLang, llama.cpp, MLX, LM Studio, Exo, Nexa,
+  Lemonade and Apple Foundation Models, with optional OpenAI, Anthropic and Google engines.
+- **Agents** for single-turn chat, ReAct, CodeAct, orchestration, deep research, scheduled
+  briefings and long-running monitoring. Guarded tools ask for your approval before they act.
+- **Teams.** A lead agent plans the work, hands parts of it to member agents and combines
+  their results into one answer. Members use only the tools you granted them, teams run on a
+  schedule if you want, and they import and export as TOML. See [Teams](https://github.com/devsolux/alp/wiki/User-Guide-Teams).
+- **Skills** that follow the [agentskills.io](https://agentskills.io/specification) standard:
+  instructions (`SKILL.md`), tool pipelines (`skill.toml`) or both. Install them from the
+  Hermes Agent, OpenClaw or GitHub catalogs, write your own, choose the ones chat uses and
+  optimize them from your own traces. See [Skills](https://github.com/devsolux/alp/wiki/User-Guide-Skills).
+- **MCP Server.** Add any [Model Context Protocol](https://modelcontextprotocol.io/) server,
+  a local program (stdio) or a URL (Streamable HTTP), on the MCP Server page or with
+  `alp add`, from tested templates or a directory search. Grant each server to the agents
+  that may use it, and keep its pinned package up to date. See
+  [External MCP Servers](https://github.com/devsolux/alp/wiki/User-Guide-Mcp-External-Servers).
+- **Connectors** that let agents read your own data, synced into a local index or read live.
+  See [Connectors](https://github.com/devsolux/alp/wiki/User-Guide-Channels-And-Connectors#connectors).
+  - **Google:** Gmail (OAuth or IMAP), Google Calendar, Drive, Docs, Sheets, Slides,
+    Contacts, Tasks and Chat.
+  - **Apple** (on a Mac, no account needed): Mail, Calendar, Contacts, Notes, Reminders,
+    Music, Health, iMessage and iCloud Drive.
+  - **Other services:** Outlook / Microsoft 365, Slack, Notion, Dropbox, GitHub
+    notifications, Obsidian / Markdown, Granola, WhatsApp, any IMAP mailbox, Spotify, Strava,
+    Oura Ring, Hacker News, RSS news and weather.
+- **Tools and memory.** Built-in tools for the web, files, code and more, with
+  SQLite/BM25/vector memory.
+- **Channels** for Slack, Discord, Telegram, WhatsApp, Signal, Matrix, email and more.
+- **Evaluations and benchmarks** that report energy, FLOPs, latency and tokens.
+- **Three ways in:** the `alp` CLI, a Python SDK, and a web UI that also ships as a desktop app
+  for macOS, Windows and Linux (Tauri 2).
+- **A Rust core** (`alp_rust`, built with PyO3) for the hot paths.
 
+## Privacy by default
 
----
+ALP is local-first. It has no usage analytics: nothing about how you use it is sent anywhere.
 
-## Why ALP?
+| What | Default | Turn it on | Where the data goes |
+|---|---|---|---|
+| Local telemetry: latency, tokens, energy per inference | **Off** | `alp config set telemetry.enabled true` | `~/.alp/telemetry.db`, on this machine only |
+| Cloud models, connectors, channels | **Off** | Configure a key, connector or channel | The service you configured |
+| Update checks (CLI notice, desktop app) | On | `ALP_NO_UPDATE_CHECK=1`; Settings → Updates in the app | GitHub release tags and the desktop update channel, with no identifier |
 
-AI agents are everywhere, but nearly all of them still route intelligence through cloud APIs, so a "personal" assistant depends on someone else's server. Local models and hardware are now good enough for much of that work. What has been missing is the software stack to make local-first agents practical.
+Restart `alp serve` (or the app) after you change a setting. The details are in
+[Telemetry & Traces](https://devsolux.github.io/alp/user-guide/telemetry/) and
+[Privacy](https://devsolux.github.io/alp/telemetry/).
 
-ALP is that stack: a framework for local-first AI agents, built around three ideas. Shared primitives for building on-device agents; evaluations that treat energy, FLOPs, latency and tokens as constraints alongside accuracy; and a learning loop that improves models from local trace data. Agents built with ALP run locally by default and call the cloud only when you allow it.
+## Install
 
----
+Each installer sets up [uv](https://docs.astral.sh/uv/), a Python virtualenv, Ollama and a
+starter model, in about three minutes on broadband.
 
-## Get Started
+| Platform | Command |
+|---|---|
+| macOS, Linux, WSL2 | `curl -fsSL https://devsolux.github.io/alp/install.sh \| bash` |
+| Windows | `irm https://devsolux.github.io/alp/install.ps1 \| iex` |
+| Desktop app | `.dmg`, `.exe`, `.deb`, `.rpm` or `.AppImage` from the [latest release](https://github.com/devsolux/alp/releases/latest) |
 
-**Browser App**
+`alp` starts a chat. The Rust extension and larger models keep downloading in the background;
+`alp doctor` shows their progress. Platform notes and a manual install are in the
+[installation guide](https://devsolux.github.io/alp/getting-started/installation/).
 
-Run the full chat UI locally with one script:
+## Quick start
+
+```bash
+alp                                   # chat in the terminal (preset: chat-simple)
+alp gui                               # API server + web UI, opened in your browser
+alp ask "Summarize this repository"   # one question, one answer
+alp init --preset deep-research --force
+alp doctor                            # check engines, models and background setup
+```
+
+`alp gui` needs Node.js 24 or newer and a source checkout. The desktop app needs neither.
+
+| Preset | What it sets up |
+|---|---|
+| `chat-simple` | Lightweight conversation, no tools |
+| `deep-research` | Multi-hop research across your indexed documents, with citations |
+| `code-assistant` | An agent with code execution, file I/O and shell access |
+| `scheduled-monitor` | A stateful agent on a schedule, with memory |
+| `morning-digest-mac`, `morning-digest-linux`, `morning-digest-minimal` | A spoken daily briefing from email, calendar, health and news |
+
+A morning digest, end to end:
+
+```bash
+alp init --preset morning-digest-mac --force
+alp connect gdrive     # one OAuth covers Gmail, Calendar and Tasks
+alp digest --fresh     # generate and play the first briefing
+```
+
+### Built-in agents
+
+| Agent | Mode | What it does |
+|---|---|---|
+| `simple` | On demand | Single-turn chat, no tools |
+| `orchestrator` | On demand | Multi-turn reasoning with automatic tool selection |
+| `native_react` | On demand | ReAct loop: thought, action, observation |
+| `native_openhands` | On demand | CodeAct: writes and runs Python |
+| `deep_research` | On demand | Multi-hop research with citations across the web and local documents |
+| `morning_digest` | Scheduled | Daily briefing with text-to-speech audio |
+| `operative` | Continuous | A persistent autonomous agent with managed state |
+| `monitor_operative` | Continuous | Long-horizon monitoring with memory, compression and retrieval |
+
+### Skills
+
+Skills teach agents to use tools well. Every skill is itself a tool that agents discover from a
+catalog.
+
+```bash
+alp skill install hermes:arxiv                  # install from a public source
+alp skill sync hermes --category research
+alp optimize skills --policy dspy               # improve skills from your traces
+alp bench skills --max-samples 5 --seeds 42     # measure the effect
+```
+
+See the [skills guide](https://devsolux.github.io/alp/user-guide/skills/) and the
+[skills tutorial](https://devsolux.github.io/alp/tutorials/skills-workflow/).
+
+## Develop
+
+### Prerequisites
+
+| Tool | Version | Why |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | current | Python 3.13 (default) or 3.14 and the virtualenv |
+| [rustup](https://rustup.rs) | current | Installs Rust 1.100.1, pinned by `rust-toolchain.toml` |
+| Node.js and npm | 24+ and npm 11.21.3 | Web UI and desktop app |
+| Docker | running | Installer tests and Semgrep in `make ci` and `make security` |
+| gitleaks, trivy, actionlint, zizmor | current | The git hooks and `make ci` |
+| [gh](https://cli.github.com) | current | The `make github-*` targets |
+
+Use rustup's `cargo`: Homebrew's standalone `cargo` ignores the toolchain pin. `make` and
+`./dev.sh` put rustup's proxies first on `PATH` for you.
+
+### First run
 
 ```bash
 git clone https://github.com/devsolux/alp.git
 cd alp
-./scripts/quickstart.sh
+./dev.sh doctor     # what is installed, what is missing; changes nothing
+./dev.sh setup      # Python deps, alp_rust, web UI packages, git hooks
+./dev.sh dev        # API server and web UI with hot reload
 ```
 
-This installs dependencies, starts Ollama + a local model, launches the backend
-and frontend, and opens `http://localhost:5173` in your browser.
+### Everyday commands
 
-**Desktop App**
+`./dev.sh` wraps uv, npm, cargo and make for work on your machine. `./dev.sh help` lists them all.
 
-Download the native app for your platform and open it to choose a model source.
-The app starts the local ALP server after you confirm your choice.
+| Command | What it does |
+|---|---|
+| `./dev.sh dev` | API server and web UI with hot reload, opened in the browser |
+| `./dev.sh server` / `./dev.sh web` | The API server alone (port 8000) / the web UI alone (port 5173) |
+| `./dev.sh desktop` | The desktop app in development mode |
+| `./dev.sh build` | Rebuild `alp_rust` after a Rust change |
+| `./dev.sh test tests/core/test_config.py -q` | One Python test file (no arguments: the full suite) |
+| `./dev.sh test-rust` / `./dev.sh test-web` | Rust workspace tests / web UI tests |
+| `./dev.sh check` | What a commit needs: lint, format check, workflow policy, versions, staged secrets |
+| `./dev.sh docs` | Live documentation preview on port 8001 |
+| `./dev.sh clean` / `./dev.sh clean-all` | Remove build output / also remove everything installed |
 
-[Desktop downloads](https://github.com/devsolux/alp/wiki/Downloads)
-· [First-run setup](https://github.com/devsolux/alp/wiki/User-Guide-App#first-run-setup-in-the-desktop-app)
+### Local CI
 
-**Python SDK**
+GitHub Actions only builds and publishes releases. Every other check runs on your machine:
 
-```python
-from alp import ALP
+| Command | What it runs |
+|---|---|
+| `make ci` | Ruff, the Python suite with a 60% coverage gate, Clippy and Rust tests, the web UI tests and build, the installer tests, the docs build |
+| `make security` | gitleaks, trivy, Bandit, Semgrep |
+| `make audit` | Advisories for `uv.lock`, both `Cargo.lock` files and `package-lock.json` |
+| `make check` | `make ci`, then `make security` |
+| `make ci-full` | `make ci` plus the desktop crate, Python 3.14, the Docker image and the installer matrix |
 
-j = ALP()                              # auto-detect engine
-response = j.ask("Explain quicksort.")
-print(response)
-```
+The pre-commit hook runs Ruff, a staged-secret scan and the workflow policy. The pre-push hook
+runs `make ci` and trivy, and skips `make ci` when the pushed tree has just passed it. `make ci`
+takes several minutes.
 
-For more control, use `ask_full()` to get usage stats, model info, and tool results:
+### Git and GitHub
 
-```python
-result = j.ask_full(
-    "What is 2 + 2?",
-    agent="orchestrator",
-    tools=["calculator"],
-)
-print(result["content"])       # "4"
-print(result["tool_results"])  # [{tool_name: "calculator", ...}]
-```
-
-**CLI**
+The repository is [devsolux/alp](https://github.com/devsolux/alp), and `main` is its only
+branch. The Makefile targets never force-push, never rewrite history and never skip a hook.
 
 ```bash
-alp ask "What is the capital of France?"
-
-alp ask --agent orchestrator --tools calculator "What is 137 * 42?"
-
-alp serve --port 8000
-
-alp memory index ./docs/
-alp memory search "configuration options"
+make github-auth                                         # once per machine
+make github-bootstrap                                    # git init, hooks, first commit, create devsolux/alp (public), push
+make github-push GITHUB_COMMIT_MSG='feat: add X'         # make check, commit everything, push main
+make github-pull                                         # bring origin/main in (fast-forward, else a merge)
+make github-verify                                       # remotes and branches; fails if a branch besides main exists
 ```
 
----
+`make github-push` wants a [Conventional Commits](https://www.conventionalcommits.org/) subject
+of at most 72 characters. It refuses to commit `.env` files and keys, and integrates a rejected
+push with a fast-forward or a merge before it checks and pushes again.
 
-## Five Primitives
+The repository is public: GitHub Pages (the docs and `install.sh`), the release downloads and
+the desktop app's update channel only work in a public one. `make github-bootstrap` refuses when
+`devsolux/alp` already exists on GitHub, and `make github-public` makes an existing repository
+public only when it holds nothing but this checkout's history.
 
-ALP is built around five composable layers. Each has a clean interface and can be swapped independently.
+### Releases
 
-1. **Intelligence** — Pick a model, or let ALP pick one for your hardware. Manages the full catalog of local models across providers.
-2. **Engine** — The inference runtime: [Ollama](https://ollama.com), [vLLM](https://github.com/vllm-project/vllm), [SGLang](https://github.com/sgl-project/sglang), [llama.cpp](https://github.com/ggerganov/llama.cpp), cloud APIs, and more. Auto-detects your hardware and recommends the best fit.
-3. **Agents** — Multi-step reasoning with tool use. Eight built-in agent types from simple chat to orchestrated workflows.
-4. **Tools & Memory** — Web search, calculator, file I/O, code interpreter, retrieval, persistent local state, and any external MCP server.
-5. **Learning** — Your AI gets better over time. Every interaction generates traces that drive automatic improvements to model weights, prompts, and agent behavior.
+The version is **1.0.0**. It comes from git tags (hatch-vcs). The Rust workspace, the desktop
+crate, `frontend/package.json` and `tauri.conf.json` carry the same number, and `make versions`
+(part of `make lint`) fails when they drift apart.
 
----
+```bash
+make github-release           # tag the pushed main as v1.0.0 and push the tag
+```
 
-## Key Features
+ALP ships from GitHub, not PyPI: the installer clones a release, and the `alp` name on PyPI
+belongs to another project. The `v1.0.0` tag starts the release workflows: the docs site with
+`install.sh`, and an edge build of the desktop app. `make github-release-desktop` tags `desktop-v1.0.0`, the stable desktop release;
+installed apps update only to these, never to an edge build. A tag is never moved; a new release
+raises the version in every manifest first.
 
+## Repository layout
 
--   **10+ Engine Backends**
+| Path | Contents |
+|---|---|
+| `src/alp/` | The Python package: core, agents, engines, intelligence, learning, tools, memory, the FastAPI server, the CLI, MCP, skills, channels, connectors, evals |
+| `rust/` | The Cargo workspace (`crates/alp-*`); `alp-python` builds `alp_rust` |
+| `frontend/` | The React 19 + TypeScript web UI, shared by the browser and the desktop app |
+| `frontend/src-tauri/` | The Tauri 2 desktop shell |
+| `tests/` | The pytest suite, mirroring `src/alp/` |
+| `docs/`, `mkdocs.yml` | The documentation site |
+| `configs/`, `deploy/` | Presets, Docker, systemd, launchd and Windows service files |
+| `scripts/` | Installers and the scripts behind the local CI |
 
-    ---
+`AGENTS.md` holds the engineering rules for people and AI coding agents. `CLAUDE.md` adds what is
+specific to Claude Code.
 
-    [Ollama](https://ollama.com), [vLLM](https://github.com/vllm-project/vllm), [SGLang](https://github.com/sgl-project/sglang), [llama.cpp](https://github.com/ggerganov/llama.cpp), [MLX](https://github.com/ml-explore/mlx), [Exo](https://github.com/exo-explore/exo), [LiteLLM](https://github.com/BerriAI/litellm), cloud (OpenAI/Anthropic/Google), and more. Same `InferenceEngine` interface, swap freely.
+## Contributing
 
--   **Automated Workflows**
+Read [CONTRIBUTING.md](https://github.com/devsolux/alp/blob/main/CONTRIBUTING.md) and [AGENTS.md](https://github.com/devsolux/alp/blob/main/AGENTS.md). In short: open an issue for
+anything beyond a small fix, add tests, run `make ci` and `make security`, and record
+user-visible changes in [CHANGELOG.md](https://github.com/devsolux/alp/wiki/Changelog).
 
-    ---
+Report security problems privately through
+[GitHub security advisories](https://github.com/devsolux/alp/security/advisories/new), not in a
+public issue.
 
-    Cron-based agents that monitor, summarize, and act. Code review, email triage, research digests — running 24/7 on your hardware.
+## License
 
--   **Hardware-Aware**
-
-    ---
-
-    Auto-detects GPU vendor, model, and VRAM. Recommends the optimal engine for your hardware.
-
--   **Offline-First**
-
-    ---
-
-    All core functionality works without a network connection. Cloud APIs are optional extras.
-
--   **OpenAI-Compatible API**
-
-    ---
-
-    `alp serve` starts a FastAPI server with SSE streaming. Drop-in replacement for OpenAI clients.
-
--   **Energy & Token Tracking**
-
-    ---
-
-    Opt-in local telemetry for GPU power draw, token counts, and latency. See what each query uses in watts and tokens.
-
--   **Private by Default**
-
-    ---
-
-    No usage analytics, ever. Local telemetry is off until you turn it on, and it never leaves your machine. See [Privacy](https://github.com/devsolux/alp/wiki/Telemetry).
-
-
----
-
-## Documentation
-
-
--   **[Getting Started](https://github.com/devsolux/alp/wiki/Getting-Started-Installation)**
-
-    ---
-
-    Install ALP, configure your first engine, and run your first query.
-
--   **[User Guide](https://github.com/devsolux/alp/wiki/User-Guide-Cli)**
-
-    ---
-
-    CLI, Python SDK, and guides for [Morning Digest](https://github.com/devsolux/alp/wiki/User-Guide-Morning-Digest), [Deep Research](https://github.com/devsolux/alp/wiki/User-Guide-Deep-Research), [Code Assistant](https://github.com/devsolux/alp/wiki/User-Guide-Code-Assistant), [Scheduled Monitor](https://github.com/devsolux/alp/wiki/User-Guide-Scheduled-Monitor), [Simple Chat](https://github.com/devsolux/alp/wiki/User-Guide-Chat-Simple), [Evaluations](https://github.com/devsolux/alp/wiki/User-Guide-Evaluations), agents, memory, tools, and telemetry.
-
--   **[Architecture](https://github.com/devsolux/alp/wiki/Architecture-Overview)**
-
-    ---
-
-    Five-primitive design, registry pattern, query flow, and cross-cutting learning.
-
--   **[API Reference](https://devsolux.github.io/alp/api-reference/alp/)**
-
-    ---
-
-    Auto-generated reference for every module.
-
--   **[Deployment](https://github.com/devsolux/alp/wiki/Deployment)**
-
-    ---
-
-    Docker, systemd, launchd. GPU-accelerated container images.
-
--   **[Development](https://github.com/devsolux/alp/wiki/Development-Contributing)**
-
-    ---
-
-    Local workflow (`./dev.sh`, `make`), contributing guide, extension patterns, and roadmap.
-
-
-## Project
-
-ALP is developed in the open at [github.com/devsolux/alp](https://github.com/devsolux/alp)
-under the Apache 2.0 license. The current release is **1.0.0**.
-
-- [Changelog](https://github.com/devsolux/alp/blob/main/CHANGELOG.md)
-- [Issues](https://github.com/devsolux/alp/issues)
-- [Report a vulnerability](https://github.com/devsolux/alp/security/advisories/new) privately
+[Apache 2.0](https://github.com/devsolux/alp/blob/main/LICENSE)
