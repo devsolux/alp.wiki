@@ -1,0 +1,58 @@
+# 💬 Discord Companion
+
+Connect ALP to a Discord bot and you can message your agent from any device that runs Discord.
+`alp serve` passes each incoming message to the agent you choose and posts the reply. Each
+chat gets its own session, so separate conversations do not mix.
+
+## What you can ask
+
+Whatever the agent and its tools can do. With the orchestrator agent and the right tools:
+
+- "What's on my calendar tomorrow?", with the Google Calendar connector.
+- "Remember that Sam's birthday is March 12.", with the `memory_manage` tool, which writes it to
+  [`MEMORY.md`](https://github.com/devsolux/alp/wiki/Showcase-Persistent-Memory).
+- "Summarize the last hour in `#deploys`.", with the Slack connector or the Slack MCP server.
+
+## What stays on your machine
+
+- The model runs where you configure it; with Ollama, on your machine.
+- **Discord carries the messages.** What you send the bot and what it replies passes through
+  Discord's servers, like any other Discord message.
+- Anyone who can message the bot can talk to the agent and use its tools. Keep the bot in a
+  private server, and give the agent only the tools it needs.
+
+`alp scan --data-boundaries` reports what an enabled channel can expose.
+
+## What you need
+
+- A Discord application with a bot, created in the
+  [Discord Developer Portal](https://discord.com/developers/applications), with the
+  **Message Content** intent turned on.
+- The bot's token in the `DISCORD_BOT_TOKEN` environment variable.
+- ALP with the Discord extra: `uv sync --extra channel-discord`.
+
+## How to set it up
+
+Enable the channel in `~/.alp/config.toml`:
+
+```toml
+[channel]
+enabled = true
+default_channel = "discord"
+default_agent = "orchestrator"
+```
+
+Then start the server, and message the bot:
+
+```bash
+alp serve
+```
+
+→ **[User Guide: Channels](https://github.com/devsolux/alp/wiki/User-Guide-Channels)**: every supported channel and its
+credentials.
+
+→ **[External MCP Servers](https://github.com/devsolux/alp/wiki/User-Guide-Mcp-External-Servers)**: give the agent tools from
+other services.
+
+→ **[Tutorial: Messaging Hub](https://github.com/devsolux/alp/wiki/Tutorials-Messaging-Hub)**: triage and replies across
+several channels.
